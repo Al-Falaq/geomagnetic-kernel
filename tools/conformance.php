@@ -31,6 +31,7 @@ TEXT;
 
 $arguments = $argv ?? [];
 $providerPath = null;
+$providerSeen = false;
 
 for ($index = 1; $index < count($arguments); $index++) {
     $argument = $arguments[$index];
@@ -39,12 +40,22 @@ for ($index = 1; $index < count($arguments); $index++) {
         exit(0);
     }
     if (str_starts_with($argument, '--provider=')) {
+        if ($providerSeen) {
+            fwrite(STDERR, "Duplicate --provider option.\n");
+            exit(2);
+        }
+        $providerSeen = true;
         $providerPath = substr($argument, strlen('--provider='));
         continue;
     }
     if ($argument === '--provider') {
+        if ($providerSeen) {
+            fwrite(STDERR, "Duplicate --provider option.\n");
+            exit(2);
+        }
+        $providerSeen = true;
         $next = $arguments[$index + 1] ?? null;
-        if (! is_string($next) || $next === '') {
+        if (! is_string($next) || $next === '' || str_starts_with($next, '--') || $next === '-h') {
             fwrite(STDERR, "Missing value after --provider.\n");
             exit(2);
         }
@@ -76,8 +87,19 @@ if (is_string($composerAutoload) && is_file($composerAutoload)) {
 if ($autoload === null) {
     $candidates = [
         __DIR__ . '/../vendor/autoload.php',
-        getcwd() . '/vendor/autoload.php',
     ];
+
+    // Walk up from the working directory so running the CLI from a
+    // subdirectory of a consumer project still finds its autoloader.
+    $directory = getcwd();
+    while (is_string($directory) && $directory !== '') {
+        $candidates[] = $directory . '/vendor/autoload.php';
+        $parent = dirname($directory);
+        if ($parent === $directory) {
+            break;
+        }
+        $directory = $parent;
+    }
     foreach ($candidates as $candidate) {
         if (is_file($candidate)) {
             $autoload = $candidate;
@@ -98,6 +120,19 @@ require_once __DIR__ . '/Conformance/ConformanceSubject.php';
 require_once __DIR__ . '/Conformance/ConformanceReport.php';
 require_once __DIR__ . '/Conformance/ConformanceHarness.php';
 
+// Capture any output produced while loading the provider or running its
+// evaluations and redirect it to stderr, so stdout carries only the JSON
+// report and a noisy provider cannot corrupt it.
+$capturedOutput = '';
+$runError = null;
+$report = null;
+
+ob_start(static function (string $chunk, int $outputPhase) use (&$capturedOutput): string {
+    $capturedOutput .= $chunk;
+
+    return '';
+});
+
 try {
     $loaded = require $providerPath;
     if ($loaded instanceof GeomagneticModel) {
@@ -105,12 +140,42 @@ try {
     } elseif ($loaded instanceof ConformanceSubject) {
         $subject = $loaded;
     } else {
-        fwrite(STDERR, "Provider loader must return GeomagneticModel or ConformanceSubject.\n");
-        exit(2);
+        $subject = null;
     }
 
-    $report = ConformanceHarness::run($subject);
-    $json = json_encode($report->toArray(), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    if ($subject !== null) {
+        $report = ConformanceHarness::run($subject);
+    }
+} catch (Throwable $throwable) {
+    $runError = sprintf(
+        'Conformance run failed to execute: %s: %s',
+        $throwable::class,
+        $throwable->getMessage(),
+    );
+} finally {
+    ob_flush();
+    ob_end_clean();
+}
+
+if ($capturedOutput !== '') {
+    fwrite(STDERR, $capturedOutput);
+}
+
+if ($runError !== null) {
+    fwrite(STDERR, $runError . "\n");
+    exit(2);
+}
+
+if ($report === null) {
+    fwrite(STDERR, "Provider loader must return GeomagneticModel or ConformanceSubject.\n");
+    exit(2);
+}
+
+try {
+    $json = json_encode(
+        $report->toArray(),
+        JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
+    );
 } catch (Throwable $throwable) {
     fwrite(STDERR, sprintf("Conformance run failed to execute: %s: %s\n", $throwable::class, $throwable->getMessage()));
     exit(2);

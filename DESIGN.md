@@ -57,8 +57,11 @@ no kernel runtime dependency.
   `1 / 298.257223563`, and first eccentricity squared `f * (2 - f)`.
 - `Wgs84::toGeocentric()` converts in closed form. `Wgs84::toGeodetic()` uses
   the iterative inverse with a `1e-15` radian convergence threshold and a
-  bounded iteration count; polar points use the exact polar branch and preserve
-  the input longitude.
+  bounded iteration count; a point whose iteration has not converged within
+  the bound (only possible very close to the Earth centre) is rejected
+  rather than returned unconverged. Polar points use the exact polar branch
+  and preserve the input longitude; "polar" is tested by horizontal radius
+  relative to the geocentric radius, not by an absolute distance.
 
 Decimal-year conversion from a civil date (`year + (dayOfYear - 1) / 365.25`)
 is defined by the core value type. The kernel consumes only the resulting
@@ -72,7 +75,10 @@ finite decimal-year number; it does not compute dates or read a clock.
   `normalizedOverSinTheta(n, m)` returns the pole-safe `P_n^m / sin(theta)`
   ratio for `m >= 1`.
 - Valid degree/order indices are `0 <= m <= n <= maxDegree` for basis terms,
-  and `n >= 1` for Gauss terms. Absent Gauss terms read as zero.
+  and `n >= 1` for Gauss terms. Degrees above `SchmidtLegendre::MAX_DEGREE`
+  (1024, far above every published geomagnetic reference model) are rejected
+  before allocation, because the basis is stored as dense triangular tables.
+  Absent Gauss terms read as zero.
 - `FieldSynthesizer` converts the WGS84 geodetic point to geocentric spherical
   coordinates, evaluates the harmonic sum with radial factor
   `(referenceRadius / radius)^(n + 2)`, then rotates the geocentric vector into
@@ -113,7 +119,8 @@ kernel-specific exception class.
 Rejected inputs include non-finite values (`NaN`, `INF`, `-INF`), booleans or
 other non-numeric scalar types where a finite number is required, out-of-range
 latitudes/longitudes, non-positive radii/reference radii, invalid degree/order
-shapes, duplicate or foreign coefficient terms, mismatched interpolation term
+shapes, degrees above `SchmidtLegendre::MAX_DEGREE`, unconverged geodetic-inverse
+iterations, duplicate or foreign coefficient terms, mismatched interpolation term
 sets, equal interpolation epochs, and non-finite epoch differences. Iterative
 and arithmetic overflow checks reject non-finite intermediate or derived
 results before construction. No kernel primitive returns `NaN` or an infinite
@@ -124,11 +131,15 @@ are outside the kernel and remain the model package's responsibility.
 
 Runtime code under `src/` is pure arithmetic plus SPL and value objects. It
 performs no I/O, no network access, no environment reads, no clock reads, no
-randomness and no mutable global state. `tests/BoundaryTest.php` enforces this
-with word-boundary token scans for I/O, process, network and clock entry points
-plus a numeric coefficient-array scan, and proves the scan is non-vacuous by
-seeding a violation and removing it in the same test. `tests/PackageTest.php`
-enforces the PHP-only runtime dependency and dev-only core dependency.
+randomness and no mutable global state. `tests/BoundaryTest.php` checks this
+with heuristic word-boundary token scans for listed I/O, process, network and
+clock entry points plus a numeric-literal coefficient-array scan, and proves
+the scan is non-vacuous by seeding a violation and removing it in the same
+test. The scans are a tripwire over the listed tokens, not a proof of purity:
+expression- or string-encoded tables and unlisted entry points can evade
+them, so the boundary is ultimately a code-review obligation.
+`tests/PackageTest.php` enforces the PHP-only runtime dependency and
+dev-only core dependency.
 
 ## Development-only conformance suite
 
@@ -158,3 +169,13 @@ vectors return a `ConformanceSubject` declaring their own requests, expected
 identity and expected vectors. They can run the same suite as a development
 dependency without a kernel runtime dependency. See `README.md` for the
 command line and loader examples.
+
+A pass against a provider-supplied `ConformanceSubject` attests only that
+the provider is internally consistent with the requests, expected vectors
+and identity it declared for itself; the suite imposes no minimum request
+count or tolerance ceiling on custom subjects. Admission decisions must
+therefore pin the expected identity and vectors externally rather than
+treating a CLI exit code of 0 as certification. The CLI also redirects any
+loader/provider output to stderr so stdout carries only the JSON report,
+and substitutes invalid UTF-8 in provider messages instead of failing the
+report encoding.

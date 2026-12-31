@@ -10,9 +10,10 @@ use InvalidArgumentException;
 /**
  * One caller-supplied Gauss coefficient pair (g, h) for degree n and order m.
  *
- * Degree must be at least 1 and order must satisfy 0 <= m <= n. Both
- * coefficients must be finite. The kernel never supplies coefficient values,
- * model epochs or validity bounds; callers own their coefficient tables.
+ * Degree must be at least 1 and at most {@see SchmidtLegendre::MAX_DEGREE},
+ * and order must satisfy 0 <= m <= n. Both coefficients must be finite. The
+ * kernel never supplies coefficient values, model epochs or validity bounds;
+ * callers own their coefficient tables.
  */
 final readonly class GaussTerm
 {
@@ -31,7 +32,7 @@ final readonly class GaussTerm
     /**
      * Bind one validated coefficient pair.
      *
-     * @param mixed $degree Integer degree at least 1.
+     * @param mixed $degree Integer degree within [1, SchmidtLegendre::MAX_DEGREE].
      * @param mixed $order Integer order within [0, degree].
      * @param mixed $g Finite cosine coefficient.
      * @param mixed $h Finite sine coefficient.
@@ -39,6 +40,14 @@ final readonly class GaussTerm
     public function __construct(mixed $degree, mixed $order, mixed $g, mixed $h)
     {
         $validatedDegree = Finite::integerAtLeast($degree, 1, 'degree');
+
+        if ($validatedDegree > SchmidtLegendre::MAX_DEGREE) {
+            throw new InvalidArgumentException(sprintf(
+                'Invalid degree: expected an integer at most %d.',
+                SchmidtLegendre::MAX_DEGREE,
+            ));
+        }
+
         $validatedOrder = Finite::integerAtLeast($order, 0, 'order');
 
         if ($validatedOrder > $validatedDegree) {

@@ -15,7 +15,7 @@ were computed from the checked-in bytes.
 | `IGRF14_COEFFS.txt` | `8f8d88403028fc4ee92c4f38d97b46e0a87e2cfc496045b43c9e26c1d6b0903c` |
 | `IGRF14_TEST_VALUES.txt` | `565ac8603655e8bc13a0d24abbb4227ec135684f55609560db980fcb68c0d6cc` |
 | `INDEPENDENT_WMM2025_VECTORS.csv` | `7cca8746aa04c6da98b48f18dfd7764e20b4c032da64f81de5ce7b3c3d5a1c69` |
-| `schmidt_legendre.json` | `6ac0771d6b428c003d8a7ede8b753eaeff971eefadae9c0dcbee11aa0d5d9ac7` |
+| `schmidt_legendre.json` | `912a38dfc08de82fc59c2b9781e1bf998f30444344135e447e272d99ff4d7905` |
 
 ## Official WMM2025 fixtures
 
@@ -102,7 +102,8 @@ were computed from the checked-in bytes.
 
 - **Source:** `schmidt_legendre.json`, generated on 2026-12-31 with SymPy
   **1.14.0** (BSD-3-Clause, <https://sympy.org>) using explicit factorial
-  Schmidt semi-normalization `sqrt(2 * (n - m)! / (n + m)!)` applied to
+  Schmidt semi-normalization `sqrt((2 - delta_{m0}) * (n - m)! / (n + m)!)`
+  (factor 1 when `m = 0`) applied to
   unnormalized associated Legendre functions with the Condon–Shortley phase
   removed, evaluated symbolically at 60 decimal digits.
 - **Coverage:** all degree/order pairs with `0 <= m <= n <= 13` (105 pairs,

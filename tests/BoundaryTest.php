@@ -52,6 +52,15 @@ final class BoundaryTest extends TestCase
         ['name' => 'DateTimeImmutable::now', 'pattern' => '/\bDateTimeImmutable::now\b/i'],
         ['name' => 'getenv(', 'pattern' => '/\bgetenv\s*\(/i'],
         ['name' => 'environment superglobal', 'pattern' => '/\$_SERVER|\$_ENV|\$_GET|\$_POST|\$_REQUEST|\$_FILES|\$_COOKIE|\$_SESSION/i'],
+        ['name' => 'require/include', 'pattern' => '/\b(?:require|include)(?:_once)?\s*(?:\(|\'|\")/i'],
+        ['name' => 'eval(', 'pattern' => '/\beval\s*\(/i'],
+        ['name' => 'file_exists(', 'pattern' => '/\bfile_exists\s*\(/i'],
+        ['name' => 'is_file(', 'pattern' => '/\bis_file\s*\(/i'],
+        ['name' => 'is_dir(', 'pattern' => '/\bis_dir\s*\(/i'],
+        ['name' => 'glob(', 'pattern' => '/\bglob\s*\(/i'],
+        ['name' => '$GLOBALS superglobal', 'pattern' => '/\$GLOBALS\b/'],
+        ['name' => 'backtick execution', 'pattern' => '/`/'],
+        ['name' => 'variable function call', 'pattern' => '/\$[A-Za-z_][A-Za-z0-9_]*\s*\(/'],
     ];
 
     public function testRuntimeSourceContainsNoForbiddenEntryPointsOrCoefficientArrays(): void
@@ -116,6 +125,16 @@ final class BoundaryTest extends TestCase
         yield 'DateTimeImmutable::now' => ['DateTimeImmutable::now();', 'DateTimeImmutable::now'];
         yield 'getenv(' => ['getenv("HOME");', 'getenv('];
         yield 'environment superglobal' => ['$_SERVER["HOME"];', 'environment superglobal'];
+        yield 'require' => ['require "x.php";', 'require/include'];
+        yield 'include_once' => ['include_once("x.php");', 'require/include'];
+        yield 'eval(' => ['eval($code);', 'eval('];
+        yield 'file_exists(' => ['file_exists("x");', 'file_exists('];
+        yield 'is_file(' => ['is_file("x");', 'is_file('];
+        yield 'is_dir(' => ['is_dir("x");', 'is_dir('];
+        yield 'glob(' => ['glob("*.php");', 'glob('];
+        yield '$GLOBALS superglobal' => ['$GLOBALS["x"] = 1;', '$GLOBALS superglobal'];
+        yield 'backtick execution' => ['$output = `ls`;', 'backtick execution'];
+        yield 'variable function call' => ['$callback();', 'variable function call'];
     }
 
     #[DataProvider('forbiddenEntryPointSamples')]

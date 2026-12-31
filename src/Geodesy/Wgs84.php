@@ -33,11 +33,16 @@ final class Wgs84
     /** Convergence threshold in radians for the inverse conversion. */
     private const INVERSE_TOLERANCE_RAD = 1.0e-15;
 
-    /** Maximum inverse iterations before the converged result is accepted. */
+    /** Maximum inverse iterations before the result is rejected as unconverged. */
     private const INVERSE_MAX_ITERATIONS = 20;
 
-    /** Below this horizontal radius (km) the point is treated as polar. */
-    private const POLAR_RADIUS_KM = 1.0e-9;
+    /**
+     * Horizontal radius relative to the geocentric radius below which the
+     * point is treated as polar. The test is relative so that points very
+     * close to the Earth centre are not misclassified as polar merely
+     * because their absolute horizontal radius is tiny.
+     */
+    private const POLAR_HORIZONTAL_RATIO = 1.0e-12;
 
     private function __construct() {}
 
@@ -93,7 +98,7 @@ final class Wgs84
         $horizontalKm = $radiusKm * $cosLatitude;
         $zKm = $radiusKm * $sinLatitude;
 
-        if (abs($horizontalKm) < self::POLAR_RADIUS_KM) {
+        if ($horizontalKm < $radiusKm * self::POLAR_HORIZONTAL_RATIO) {
             return new GeodeticPoint(
                 $zKm >= 0.0 ? 90.0 : -90.0,
                 $geocentric->longitudeDegrees,
@@ -105,6 +110,8 @@ final class Wgs84
             $zKm,
             $horizontalKm * (1.0 - self::ECCENTRICITY_SQUARED),
         );
+
+        $converged = false;
 
         for ($iteration = 0; $iteration < self::INVERSE_MAX_ITERATIONS; $iteration++) {
             $sinLatitude = sin($latitude);
@@ -118,10 +125,20 @@ final class Wgs84
 
             if (abs($nextLatitude - $latitude) < self::INVERSE_TOLERANCE_RAD) {
                 $latitude = $nextLatitude;
+                $converged = true;
                 break;
             }
 
             $latitude = $nextLatitude;
+        }
+
+        if (! $converged) {
+            // Points very close to the Earth centre make the fixed-point
+            // iteration converge arbitrarily slowly; reject them instead
+            // of returning an unconverged latitude.
+            throw new InvalidArgumentException(
+                'Invalid geocentric point: geodetic latitude iteration did not converge.',
+            );
         }
 
         $sinLatitude = sin($latitude);

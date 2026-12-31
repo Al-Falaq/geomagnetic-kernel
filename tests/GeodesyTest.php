@@ -176,6 +176,24 @@ final class GeodesyTest extends TestCase
         self::assertGreaterThan(0.0, $geocentric->radiusKm);
     }
 
+    public function testToGeodeticRejectsNearCentrePointWhoseIterationDoesNotConverge(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        // 40 km from the centre: the fixed-point iteration needs far more
+        // than the bounded iteration count, so the result is rejected
+        // instead of returning an unconverged latitude.
+        Wgs84::toGeodetic(new GeocentricPoint(40.0, 0.5, 0.0));
+    }
+
+    public function testTinyRadiusEquatorialPointIsNotMisclassifiedAsPolar(): void
+    {
+        $geodetic = Wgs84::toGeodetic(new GeocentricPoint(1.0e-12, 0.0, 10.0));
+
+        self::assertEqualsWithDelta(0.0, $geodetic->latitudeDegrees, 1.0e-9);
+        self::assertEqualsWithDelta(-6378.137, $geodetic->heightKm, 1.0e-9);
+    }
+
     public function testGeodeticHeightThatCollapsesToEarthCenterIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);

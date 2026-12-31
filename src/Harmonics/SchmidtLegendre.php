@@ -20,6 +20,14 @@ use InvalidArgumentException;
  */
 final readonly class SchmidtLegendre
 {
+    /**
+     * Maximum supported degree. The basis is stored as dense triangular
+     * tables, so an unbounded degree would exhaust memory; degrees above
+     * this bound are rejected before allocation. The bound is far above
+     * the degrees used by published geomagnetic reference models.
+     */
+    public const MAX_DEGREE = 1024;
+
     private int $maxDegree;
 
     /** @var array<int, array<int, float>> */
@@ -40,6 +48,14 @@ final readonly class SchmidtLegendre
     private function __construct(mixed $maxDegree, mixed $geocentricLatitudeDegrees)
     {
         $validatedMaxDegree = Finite::integerAtLeast($maxDegree, 0, 'maxDegree');
+
+        if ($validatedMaxDegree > self::MAX_DEGREE) {
+            throw new InvalidArgumentException(sprintf(
+                'Invalid maxDegree: expected an integer at most %d.',
+                self::MAX_DEGREE,
+            ));
+        }
+
         $latitude = Finite::float($geocentricLatitudeDegrees, 'geocentricLatitudeDegrees');
 
         if ($latitude < -90.0 || $latitude > 90.0) {
@@ -52,15 +68,14 @@ final readonly class SchmidtLegendre
         // theta = pi/2 - latitude; sin(theta) = cos(latitude), cos(theta) = sin(latitude).
         $sinTheta = cos($latitudeRadians);
         $cosTheta = sin($latitudeRadians);
-        $size = $validatedMaxDegree + 1;
-
+        // Triangular storage: row n holds orders 0..n only.
         $p = [];
         $derivative = [];
         $overSinTheta = [];
-        for ($row = 0; $row < $size; $row++) {
-            $p[$row] = array_fill(0, $size, 0.0);
-            $derivative[$row] = array_fill(0, $size, 0.0);
-            $overSinTheta[$row] = array_fill(0, $size, 0.0);
+        for ($row = 0; $row <= $validatedMaxDegree; $row++) {
+            $p[$row] = array_fill(0, $row + 1, 0.0);
+            $derivative[$row] = array_fill(0, $row + 1, 0.0);
+            $overSinTheta[$row] = array_fill(0, $row + 1, 0.0);
         }
 
         $p[0][0] = 1.0;
@@ -105,22 +120,32 @@ final readonly class SchmidtLegendre
                 $lowerFactor = sqrt(($degree - 1.0) * ($degree - 1.0) - $order * $order);
                 $denominator = sqrt($degree * $degree - $order * $order);
 
+                // When degree = order + 1 the (degree - 2, order) cell does
+                // not exist in triangular storage; its value is zero and
+                // $lowerFactor is zero there as well.
+                $previousP = $p[$degree - 1][$order];
+                $previousDerivative = $derivative[$degree - 1][$order];
+                $previousOverSinTheta = $overSinTheta[$degree - 1][$order];
+                $lowerP = $p[$degree - 2][$order] ?? 0.0;
+                $lowerDerivative = $derivative[$degree - 2][$order] ?? 0.0;
+                $lowerOverSinTheta = $overSinTheta[$degree - 2][$order] ?? 0.0;
+
                 $p[$degree][$order] = (
-                    $twoNMinusOne * $cosTheta * $p[$degree - 1][$order]
-                    - $lowerFactor * $p[$degree - 2][$order]
+                    $twoNMinusOne * $cosTheta * $previousP
+                    - $lowerFactor * $lowerP
                 ) / $denominator;
 
                 $derivative[$degree][$order] = (
                     $twoNMinusOne * (
-                        -$sinTheta * $p[$degree - 1][$order]
-                        + $cosTheta * $derivative[$degree - 1][$order]
+                        -$sinTheta * $previousP
+                        + $cosTheta * $previousDerivative
                     )
-                    - $lowerFactor * $derivative[$degree - 2][$order]
+                    - $lowerFactor * $lowerDerivative
                 ) / $denominator;
 
                 $overSinTheta[$degree][$order] = (
-                    $twoNMinusOne * $cosTheta * $overSinTheta[$degree - 1][$order]
-                    - $lowerFactor * $overSinTheta[$degree - 2][$order]
+                    $twoNMinusOne * $cosTheta * $previousOverSinTheta
+                    - $lowerFactor * $lowerOverSinTheta
                 ) / $denominator;
             }
         }

@@ -152,21 +152,114 @@ PHP);
         parent::tearDown();
     }
 
+    public function testCliRedirectsLoaderAndProviderOutputToStderr(): void
+    {
+        $loader = $this->loaderFile(<<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use AlFalaq\AlFalaq\Geomagnetism\ValueObjects\GeomagneticEvaluation;
+use AlFalaq\AlFalaq\Geomagnetism\ValueObjects\GeomagneticRequest;
+use AlFalaq\GeomagneticKernel\Tests\Conformance\Support\SyntheticProvider;
+
+echo "LOADER-NOISE\n";
+
+return new class implements \AlFalaq\AlFalaq\Geomagnetism\Contracts\GeomagneticModel {
+    public function evaluate(GeomagneticRequest $request): GeomagneticEvaluation
+    {
+        echo "EVAL-NOISE\n";
+
+        return (new SyntheticProvider())->evaluate($request);
+    }
+};
+PHP);
+
+        $result = $this->runCli(['--provider=' . $loader]);
+
+        self::assertSame(0, $result['exit']);
+        self::assertStringContainsString('LOADER-NOISE', $result['stderr']);
+        self::assertStringContainsString('EVAL-NOISE', $result['stderr']);
+        $report = $this->decodeReport($result['stdout']);
+        self::assertTrue($report['passed']);
+    }
+
+    public function testCliReportsFailureWhenProviderExceptionMessageContainsInvalidUtf8(): void
+    {
+        $loader = $this->loaderFile(<<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use AlFalaq\AlFalaq\Geomagnetism\ValueObjects\GeomagneticEvaluation;
+use AlFalaq\AlFalaq\Geomagnetism\ValueObjects\GeomagneticRequest;
+
+return new class implements \AlFalaq\AlFalaq\Geomagnetism\Contracts\GeomagneticModel {
+    public function evaluate(GeomagneticRequest $request): GeomagneticEvaluation
+    {
+        throw new RuntimeException("boom \xFF\xFE");
+    }
+};
+PHP);
+
+        $result = $this->runCli(['--provider=' . $loader]);
+
+        self::assertSame(1, $result['exit']);
+        $report = $this->decodeReport($result['stdout']);
+        self::assertFalse($report['passed']);
+        self::assertNotSame([], $report['failures']);
+    }
+
+    public function testCliRejectsDuplicateProviderOption(): void
+    {
+        $result = $this->runCli(['--provider=/nonexistent-a.php', '--provider=/nonexistent-b.php']);
+
+        self::assertSame(2, $result['exit']);
+        self::assertSame('', $result['stdout']);
+        self::assertStringContainsString('Duplicate --provider', $result['stderr']);
+    }
+
+    public function testCliRejectsOptionTokenAsProviderValue(): void
+    {
+        $result = $this->runCli(['--provider', '--help']);
+
+        self::assertSame(2, $result['exit']);
+        self::assertSame('', $result['stdout']);
+        self::assertStringContainsString('Missing value after --provider', $result['stderr']);
+    }
+
+    public function testCliRunsFromSubdirectoryWorkingDirectory(): void
+    {
+        $loader = $this->loaderFile(<<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+return new \AlFalaq\GeomagneticKernel\Tests\Conformance\Support\SyntheticProvider();
+PHP);
+
+        $result = $this->runCli(['--provider=' . $loader], __DIR__);
+
+        self::assertSame(0, $result['exit']);
+        $report = $this->decodeReport($result['stdout']);
+        self::assertTrue($report['passed']);
+    }
+
     /**
      * Run the conformance CLI without a shell.
      *
      * @param list<string> $arguments CLI arguments after the script path.
      * @return array{exit: int, stdout: string, stderr: string}
      */
-    private function runCli(array $arguments): array
+    private function runCli(array $arguments, ?string $workingDirectory = null): array
     {
-        $command = array_merge([PHP_BINARY, 'tools/conformance.php'], $arguments);
+        $command = array_merge([PHP_BINARY, dirname(__DIR__, 2) . '/tools/conformance.php'], $arguments);
         $descriptors = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
             2 => ['pipe', 'w'],
         ];
-        $process = proc_open($command, $descriptors, $pipes, dirname(__DIR__, 2));
+        $process = proc_open($command, $descriptors, $pipes, $workingDirectory ?? dirname(__DIR__, 2));
         self::assertIsResource($process);
 
         fclose($pipes[0]);

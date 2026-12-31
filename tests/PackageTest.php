@@ -52,16 +52,17 @@ final class PackageTest extends TestCase
     {
         $root = dirname(__DIR__);
         $lockPath = null;
-        foreach ([$root . '/composer.lock', $root . '/composer.local.lock'] as $candidate) {
+        foreach ([$root . '/composer.local.lock', $root . '/composer.lock'] as $candidate) {
             if (is_file($candidate)) {
                 $lockPath = $candidate;
                 break;
             }
         }
 
-        if ($lockPath === null) {
-            self::markTestSkipped('No Composer lock file yet; run the documented bootstrap before testing.');
-        }
+        self::assertNotNull(
+            $lockPath,
+            'No Composer lock file found; run the documented bootstrap before testing.',
+        );
 
         $lock = json_decode((string) file_get_contents($lockPath), true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($lock);

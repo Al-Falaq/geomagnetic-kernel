@@ -71,6 +71,7 @@ final class HarmonicsTest extends TestCase
     public function testSchmidtLowDegreeAnalyticValuesAtFortyFiveDegrees(): void
     {
         $basis = SchmidtLegendre::evaluate(3, 45.0);
+        self::assertSame(3, $basis->maxDegree());
         $sqrtTwo = sqrt(2.0);
 
         self::assertSame(1.0, $basis->normalized(0, 0));
@@ -248,7 +249,7 @@ final class HarmonicsTest extends TestCase
         self::assertEqualsWithDelta(56860.379, $north->down, 0.01);
     }
 
-    public function testCoefficientInterpolationHelpersAreLinearAndValidateInputs(): void
+    public function testCoefficientInterpolationHelpersAreLinear(): void
     {
         $base = new GaussCoefficients([
             new GaussTerm(1, 0, 100.0, 0.0),
@@ -289,12 +290,33 @@ final class HarmonicsTest extends TestCase
         self::assertSame(0.0, $field->down);
     }
 
+    public function testCoefficientInterpolationRejectsNonFiniteEpochDifference(): void
+    {
+        $base = new GaussCoefficients([new GaussTerm(1, 0, 1.0, 0.0)]);
+        $secularVariation = new GaussCoefficients([new GaussTerm(1, 0, 1.0, 0.0)]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        CoefficientInterpolator::withSecularVariation($base, $secularVariation, -PHP_FLOAT_MAX, PHP_FLOAT_MAX);
+    }
+
+    public function testBetweenEpochsRejectsNonFiniteInterpolationFraction(): void
+    {
+        $first = new GaussCoefficients([new GaussTerm(1, 0, 0.0, 0.0)]);
+        $second = new GaussCoefficients([new GaussTerm(1, 0, 1.0, 0.0)]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        CoefficientInterpolator::betweenEpochs($first, -1.0e308, $second, 1.0e293, PHP_FLOAT_MAX);
+    }
+
     /**
      * @return iterable<string, array{0: mixed, 1: mixed, 2: mixed, 3: mixed}>
      */
     public static function invalidTerms(): iterable
     {
         yield 'degree zero' => [0, 0, 1.0, 0.0];
+        yield 'degree above maximum' => [SchmidtLegendre::MAX_DEGREE + 1, 0, 1.0, 0.0];
         yield 'negative degree' => [-1, 0, 1.0, 0.0];
         yield 'negative order' => [1, -1, 1.0, 0.0];
         yield 'order above degree' => [2, 3, 1.0, 0.0];
@@ -514,6 +536,7 @@ final class HarmonicsTest extends TestCase
     public static function invalidBasisInputs(): iterable
     {
         yield 'negative degree' => [-1, 0.0];
+        yield 'degree above maximum' => [SchmidtLegendre::MAX_DEGREE + 1, 0.0];
         yield 'float degree' => [1.0, 0.0];
         yield 'bool degree' => [true, 0.0];
         yield 'NaN latitude' => [4, NAN];
@@ -596,6 +619,37 @@ final class HarmonicsTest extends TestCase
             new GeodeticPoint(0.0, 0.0, 0.0),
             $coefficients,
             1.0e200,
+        );
+    }
+
+    public function testFieldSynthesisRejectsNonFiniteRadiusRatio(): void
+    {
+        $coefficients = new GaussCoefficients([new GaussTerm(1, 0, 1.0, 0.0)]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        // Geocentric radius 0.5 km against a maximal reference radius makes
+        // the radius ratio itself overflow before any radial power is taken.
+        FieldSynthesizer::synthesize(
+            new GeodeticPoint(0.0, 0.0, -6377.637),
+            $coefficients,
+            PHP_FLOAT_MAX,
+        );
+    }
+
+    public function testFieldSynthesisRejectsOverflowingComponentSum(): void
+    {
+        $coefficients = new GaussCoefficients([
+            new GaussTerm(1, 0, 1.7e308, 0.0),
+            new GaussTerm(1, 1, 1.7e308, 1.7e308),
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        FieldSynthesizer::synthesize(
+            new GeodeticPoint(45.0, 30.0, 0.0),
+            $coefficients,
+            Fixtures::REFERENCE_RADIUS_KM,
         );
     }
 
