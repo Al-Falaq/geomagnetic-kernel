@@ -122,7 +122,7 @@ and contains no path repository.
 ## Numerical verification fixtures
 
 Fixtures under `tests/Vectors/` are test-only evidence; they are not read by or
-bundled into `src/`. [`tests/Vectors/README.md`](tests/Vectors/README.md)
+bundled into `src/`. [`tests/Vectors/README.md`](https://github.com/Al-Falaq/geomagnetic-kernel/blob/main/tests/Vectors/README.md)
 records each file's source URL or mirror commit, access date `2026-12-31`,
 coverage, SHA-256 digest, attribution and measured precision.
 In summary:
@@ -228,4 +228,4 @@ autoload is required.
 ## License
 
 MIT. Numerical fixtures retain the attribution recorded in
-[`tests/Vectors/README.md`](tests/Vectors/README.md).
+[`tests/Vectors/README.md`](https://github.com/Al-Falaq/geomagnetic-kernel/blob/main/tests/Vectors/README.md).

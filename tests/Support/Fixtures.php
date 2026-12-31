@@ -19,6 +19,9 @@ final class Fixtures
     /** Spherical-harmonic reference radius in km for the WMM2025 and IGRF-14 test fixtures. */
     public const REFERENCE_RADIUS_KM = 6371.2;
 
+    /** Official WMM2025.COF terminator line (48 nines). */
+    private const WMM2025_END_SENTINEL = '999999999999999999999999999999999999999999999999';
+
     private function __construct() {}
 
     /**
@@ -44,21 +47,25 @@ final class Fixtures
 
         foreach (array_slice($lines, 1) as $line) {
             $parts = preg_split('/\s+/', trim($line));
-            if ($parts === false || count($parts) < 6) {
+            if ($parts === false || $parts === []) {
                 continue;
             }
-            if (! ctype_digit($parts[0]) || ! ctype_digit($parts[1])) {
-                continue;
-            }
-
-            $degree = (int) $parts[0];
-            if ($degree === 9999) {
+            if ($parts[0] === self::WMM2025_END_SENTINEL) {
                 break;
             }
+            if (count($parts) < 6) {
+                throw new RuntimeException('Malformed WMM2025.COF row.');
+            }
+            if (! ctype_digit($parts[0]) || ! ctype_digit($parts[1])) {
+                throw new RuntimeException('Malformed WMM2025.COF degree/order.');
+            }
 
-            $order = (int) $parts[1];
-            $base[] = new GaussTerm($degree, $order, (float) $parts[2], (float) $parts[3]);
-            $secularVariation[] = new GaussTerm($degree, $order, (float) $parts[4], (float) $parts[5]);
+            $base[] = new GaussTerm((int) $parts[0], (int) $parts[1], (float) $parts[2], (float) $parts[3]);
+            $secularVariation[] = new GaussTerm((int) $parts[0], (int) $parts[1], (float) $parts[4], (float) $parts[5]);
+        }
+
+        if (count($base) !== 90) {
+            throw new RuntimeException('Malformed WMM2025.COF fixture: expected 90 coefficient rows.');
         }
 
         return [

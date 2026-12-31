@@ -1,7 +1,6 @@
 /tests export-ignore
 /docs export-ignore
 /.github export-ignore
-/DESIGN.md export-ignore
 /phpunit.xml export-ignore
 /phpstan.neon export-ignore
 /.php-cs-fixer.php export-ignore

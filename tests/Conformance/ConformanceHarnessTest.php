@@ -155,7 +155,7 @@ final class ConformanceHarnessTest extends TestCase
         self::assertStringContainsString('NED sign', $message);
     }
 
-    public function testHarnessFailsWhenProviderRejectsRequestOrProvidesDegenerateField(): void
+    public function testHarnessFailsWhenProviderThrowsOnDegenerateField(): void
     {
         $provider = new SyntheticProvider(north: 0.0, east: 0.0, down: 10.0);
 
