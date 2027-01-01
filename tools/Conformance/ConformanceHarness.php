@@ -263,15 +263,23 @@ final class ConformanceHarness
         }
 
         // atan2(E, N) has the sign of E whenever E is nonzero; at E = 0 the
-        // declination is 0 or +/-180 degrees depending on the sign of N.
+        // declination is 0 or +/-180 degrees depending on the sign of N. Check
+        // the provider's reported property and payload rather than recomputing
+        // the local $declination, so a sign divergence in either is caught.
         if ($east !== 0.0) {
             $expectedDeclinationSign = $east > 0.0 ? 1 : -1;
-            $actualDeclinationSign = $declination > 0.0 ? 1 : ($declination < 0.0 ? -1 : 0);
-            if ($expectedDeclinationSign !== $actualDeclinationSign) {
-                $failures[] = sprintf(
-                    '%s: NED sign convention violation: east-positive declination disagrees with E sign.',
-                    $label,
-                );
+            foreach ([
+                'evaluation' => $evaluation->declinationDegreesEast(),
+                'payload' => $payload['declination_degrees_east'],
+            ] as $source => $reportedDeclination) {
+                $actualDeclinationSign = $reportedDeclination > 0.0 ? 1 : ($reportedDeclination < 0.0 ? -1 : 0);
+                if ($expectedDeclinationSign !== $actualDeclinationSign) {
+                    $failures[] = sprintf(
+                        '%s: NED sign convention violation: east-positive %s declination disagrees with E sign.',
+                        $label,
+                        $source,
+                    );
+                }
             }
         }
 

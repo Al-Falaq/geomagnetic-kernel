@@ -65,6 +65,9 @@ final class ConformanceTestSupport
             $write = null;
             $except = null;
             if (stream_select($read, $write, $except, 1) === false) {
+                foreach ($open as $stream) {
+                    fclose($stream);
+                }
                 break;
             }
             foreach ($read as $stream) {
