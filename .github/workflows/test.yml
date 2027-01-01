@@ -1,0 +1,61 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Core is a dev-only conformance dependency; pin the PR 2 merge commit
+      # until core v1.0.0 is tagged. actions/checkout requires paths inside
+      # $GITHUB_WORKSPACE, so the next step exposes it as ../al-falaq.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Al-Falaq/al-falaq
+          ref: 979c4b24b78bbda9bbd7c8265ceae01dd5386fdb
+          path: .core/al-falaq
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: date
+          coverage: none
+      - name: Validate package manifest
+        run: composer validate --strict
+      - name: Bootstrap pinned core conformance dependency
+        run: |
+          ln -s "$GITHUB_WORKSPACE/.core/al-falaq" ../al-falaq
+          cp composer.json composer.local.json
+          COMPOSER=composer.local.json composer config --json repositories.core \
+            '{"type":"path","url":"../al-falaq","options":{"versions":{"al-falaq/al-falaq":"1.0.0"}}}'
+          COMPOSER=composer.local.json composer install --no-interaction --no-progress
+      - name: Audit locked dependencies
+        run: COMPOSER=composer.local.json composer audit --no-interaction
+      - name: Assert zero locked runtime packages
+        run: >-
+          php -r 'exit(count(json_decode(file_get_contents("composer.local.lock"), true, 512, JSON_THROW_ON_ERROR)["packages"]) === 0 ? 0 : 1);'
+      - run: composer lint
+      - run: composer cs
+      - run: composer stan
+      - name: Run PHPUnit with coefficient-free/no-I/O boundary checks
+        run: composer test
+      - run: php tools/conformance.php --help

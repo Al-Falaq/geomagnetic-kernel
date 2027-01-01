@@ -1,0 +1,65 @@
+{
+    "name": "al-falaq/geomagnetic-kernel",
+    "description": "Pure-PHP WGS84 geodesy and Schmidt semi-normalized spherical-harmonic primitives with a development-only provider conformance suite.",
+    "keywords": ["islam", "geomagnetism", "spherical-harmonics", "wgs84", "al-falaq"],
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Al-Falaq maintainers",
+            "homepage": "https://github.com/Al-Falaq"
+        }
+    ],
+    "require": {
+        "php": ">=8.2"
+    },
+    "require-dev": {
+        "al-falaq/al-falaq": "^1.0.0",
+        "friendsofphp/php-cs-fixer": "^3.0",
+        "phpstan/phpstan": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "AlFalaq\\GeomagneticKernel\\": "src/"
+        },
+        "exclude-from-classmap": [
+            "tests/",
+            "tools/"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "AlFalaq\\GeomagneticKernel\\Conformance\\": "tools/Conformance/",
+            "AlFalaq\\GeomagneticKernel\\Tests\\": "tests/"
+        }
+    },
+    "bin": [
+        "tools/conformance.php"
+    ],
+    "config": {
+        "sort-packages": true,
+        "platform": {
+            "php": "8.2.0"
+        }
+    },
+    "scripts": {
+        "lint": "find src tests tools -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null",
+        "cs": "php-cs-fixer fix --dry-run --diff",
+        "cs-fix": "php-cs-fixer fix",
+        "stan": "phpstan analyse --memory-limit=1G --no-progress",
+        "test": "phpunit --no-coverage",
+        "test-unit": "phpunit --no-coverage",
+        "conformance:help": "php tools/conformance.php --help",
+        "validate:strict": "composer validate --strict",
+        "ci": [
+            "@validate:strict",
+            "@lint",
+            "@cs",
+            "@stan",
+            "@test",
+            "@conformance:help"
+        ]
+    }
+}
