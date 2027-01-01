@@ -297,6 +297,26 @@ PHP);
         self::assertStringContainsString('terminated before a valid report', $result['stderr']);
     }
 
+    public function testCliDrainsLargeStderrWhenStdoutWritesOnlyOneByte(): void
+    {
+        $loader = $this->loaderFile(<<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+echo "x";
+fwrite(STDERR, str_repeat("e", 262144));
+
+return null;
+PHP);
+
+        $result = $this->runCli(['--provider=' . $loader]);
+
+        self::assertSame(2, $result['exit']);
+        self::assertSame('', $result['stdout']);
+        self::assertStringContainsString(str_repeat('e', 1024), $result['stderr']);
+    }
+
     public function testCliAcceptsExplicitAutoloadOption(): void
     {
         $loader = $this->loaderFile(<<<'PHP'
@@ -334,14 +354,38 @@ PHP);
         self::assertIsResource($process);
 
         fclose($pipes[0]);
-        $stdout = stream_get_contents($pipes[1]);
-        $stderr = stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
+        $stdout = '';
+        $stderr = '';
+        $open = [1 => $pipes[1], 2 => $pipes[2]];
+        while ($open !== []) {
+            $read = $open;
+            $write = null;
+            $except = null;
+            if (stream_select($read, $write, $except, 1) === false) {
+                break;
+            }
+            foreach ($read as $stream) {
+                $chunk = fread($stream, 8192);
+                $key = array_search($stream, $open, true);
+                if ($key === false) {
+                    continue;
+                }
+                if ($chunk === false || $chunk === '') {
+                    fclose($stream);
+                    unset($open[$key]);
+                    continue;
+                }
+                if ($key === 1) {
+                    $stdout .= $chunk;
+                } else {
+                    $stderr .= $chunk;
+                }
+            }
+        }
+        foreach ($open as $stream) {
+            fclose($stream);
+        }
         $exit = proc_close($process);
-
-        self::assertIsString($stdout);
-        self::assertIsString($stderr);
 
         return [
             'exit' => $exit,

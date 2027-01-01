@@ -71,15 +71,19 @@ $worker = ConformanceCli::spawnWorker(
     $autoload,
     $reportPath,
 );
-if ($worker['output'] !== '') {
-    fwrite(STDERR, $worker['output']);
-}
-
 $report = ConformanceCli::readValidReport($reportPath);
 if ($report === null || ! in_array($worker['exit'], [0, 1], true)) {
+    if ($worker['output'] !== '') {
+        fwrite(STDERR, $worker['output']);
+    }
     fwrite(STDERR, "Conformance run terminated before a valid report was produced.\n");
     exit(2);
 }
 
+// Emit the small JSON report before forwarding potentially large worker output
+// so a consumer that drains stdout before stderr cannot deadlock.
 fwrite(STDOUT, $report['raw']);
+if ($worker['output'] !== '') {
+    fwrite(STDERR, $worker['output']);
+}
 exit($report['passed'] ? 0 : 1);

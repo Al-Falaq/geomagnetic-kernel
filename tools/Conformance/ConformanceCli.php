@@ -132,7 +132,7 @@ final class ConformanceCli
         }
         // Standalone checkout, then installation as a Composer dependency.
         $candidates[] = __DIR__ . '/../../vendor/autoload.php';
-        $candidates[] = __DIR__ . '/../../../autoload.php';
+        $candidates[] = __DIR__ . '/../../../../autoload.php';
 
         foreach ($candidates as $candidate) {
             if (is_file($candidate)) {
@@ -255,7 +255,9 @@ final class ConformanceCli
                 break;
             }
             foreach ($read as $stream) {
-                $chunk = stream_get_contents($stream, 8192);
+                // fread() returns whatever is ready without waiting for a full
+                // chunk, so a small stdout write cannot stall stderr draining.
+                $chunk = fread($stream, 8192);
                 if ($chunk === false || $chunk === '') {
                     $key = array_search($stream, $open, true);
                     if ($key !== false) {
