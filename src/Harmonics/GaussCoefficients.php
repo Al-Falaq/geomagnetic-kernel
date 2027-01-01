@@ -31,8 +31,6 @@ final readonly class GaussCoefficients
 
     private int $maxDegree;
 
-    private int $maxOrder;
-
     /**
      * Bind one validated coefficient table.
      *
@@ -51,7 +49,6 @@ final readonly class GaussCoefficients
         $h = [];
         $present = [];
         $maxDegree = 0;
-        $maxOrder = 0;
 
         foreach ($terms as $term) {
             if (! $term instanceof GaussTerm) {
@@ -76,7 +73,6 @@ final readonly class GaussCoefficients
             $g[$degree][$order] = $term->g;
             $h[$degree][$order] = $term->h;
             $maxDegree = max($maxDegree, $degree);
-            $maxOrder = max($maxOrder, $order);
         }
 
         $this->terms = $validated;
@@ -84,7 +80,6 @@ final readonly class GaussCoefficients
         $this->h = $h;
         $this->present = $present;
         $this->maxDegree = $maxDegree;
-        $this->maxOrder = $maxOrder;
     }
 
     /**
@@ -95,16 +90,6 @@ final readonly class GaussCoefficients
     public function maxDegree(): int
     {
         return $this->maxDegree;
-    }
-
-    /**
-     * Highest order present in the table.
-     *
-     * @return int Maximum order m.
-     */
-    public function maxOrder(): int
-    {
-        return $this->maxOrder;
     }
 
     /**

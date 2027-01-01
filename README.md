@@ -109,8 +109,11 @@ composer conformance:help
 ```
 
 `composer test` runs PHPUnit, including `tests/BoundaryTest.php` (word-boundary
-no-I/O/network/clock and coefficient-free runtime checks) and
-`tests/PackageTest.php` (PHP-only runtime and dev-only core checks).
+no-I/O/network/clock and coefficient-free runtime checks),
+`tests/PackageTest.php` (PHP-only runtime and dev-only core checks), and
+conformance harness/CLI tests. `phpunit.xml` scopes coverage to `src/` and
+`tools/Conformance/` (excluding the thin `tools/conformance.php` script whose
+logic lives in `ConformanceCli`).
 `composer ci` runs all of the above.
 
 CI runs on Ubuntu across PHP 8.2, 8.3 and 8.4. It checks out
@@ -158,6 +161,11 @@ Run it with a PHP loader file that returns either a
 php tools/conformance.php --provider=path/to/provider-loader.php
 vendor/bin/conformance.php --provider=path/to/provider-loader.php
 ```
+
+An optional `--autoload=<file.php>` overrides autoload detection. The provider
+is evaluated in an isolated worker process: any output it writes to stdout or
+stderr is forwarded to stderr, and an early `exit()` cannot be mistaken for a
+pass, so stdout carries only the JSON report.
 
 Exit codes: `0` when conformance passes, `1` when the harness records failures
 (with a JSON report on stdout), and `2` for usage, loader or runtime errors

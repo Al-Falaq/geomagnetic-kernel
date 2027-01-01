@@ -194,10 +194,37 @@ final class GeodesyTest extends TestCase
         self::assertEqualsWithDelta(-6378.137, $geodetic->heightKm, 1.0e-9);
     }
 
-    public function testGeodeticHeightThatCollapsesToEarthCenterIsRejected(): void
+    public function testPoleAtSemiMinorAxisHeightRemainsFiniteNearEarthCentre(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        // Floating-point cos(90 deg) is nonzero, so this stays just above the
+        // axis and returns a tiny positive finite radius rather than NaN.
+        $geocentric = Wgs84::toGeocentric(new GeodeticPoint(90.0, 123.0, -6356.7523142451792));
 
-        Wgs84::toGeocentric(new GeodeticPoint(0.0, 0.0, -6378.137));
+        self::assertGreaterThan(0.0, $geocentric->radiusKm);
+        self::assertTrue(is_finite($geocentric->radiusKm));
+        self::assertTrue(is_finite($geocentric->latitudeDegrees));
+    }
+
+    /**
+     * @return iterable<string, array{0: float, 1: float, 2: float}>
+     */
+    public static function heightsCrossingEllipsoidAxis(): iterable
+    {
+        yield 'equator past axis' => [0.0, 0.0, -7000.0];
+        yield 'equator at axis' => [0.0, 0.0, -6378.137];
+        yield 'mid latitude past axis' => [45.0, 30.0, -7000.0];
+        yield 'pole past axis' => [90.0, 123.0, -6400.0];
+    }
+
+    #[DataProvider('heightsCrossingEllipsoidAxis')]
+    public function testToGeocentricRejectsHeightAtOrPastEllipsoidAxis(
+        float $latitudeDegrees,
+        float $longitudeDegrees,
+        float $heightKm,
+    ): void {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('height crosses the ellipsoid rotation axis');
+
+        Wgs84::toGeocentric(new GeodeticPoint($latitudeDegrees, $longitudeDegrees, $heightKm));
     }
 }

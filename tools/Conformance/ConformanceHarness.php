@@ -53,6 +53,12 @@ final class ConformanceHarness
     private const COEFFICIENT_KINDS = ['generated_data', 'official_data'];
 
     /**
+     * Minimum height gap (km) for the height-sensitivity check. Closer pairs
+     * may legitimately produce identical floating-point field values.
+     */
+    private const MIN_HEIGHT_SEPARATION_KM = 1.0e-6;
+
+    /**
      * Non-whitespace class matching ECMAScript `\S` used by core JSON Schema patterns.
      *
      * Mirrors the core value-object guard so model revisions and assessment
@@ -294,9 +300,11 @@ final class ConformanceHarness
      *
      * Core's provider contract says a non-zero height is never silently
      * ignored. When a subject includes two successful requests with identical
-     * coordinates and epoch but different heights, their NED vectors cannot be
-     * bit-for-bit identical; a provider must either evaluate the height effect
-     * or reject an unsupported height before conformance.
+     * coordinates and epoch but meaningfully different heights, their NED
+     * vectors cannot be bit-for-bit identical; a provider must either evaluate
+     * the height effect or reject an unsupported height before conformance.
+     * Pairs closer than {@see self::MIN_HEIGHT_SEPARATION_KM} are skipped
+     * because distinct heights can round to identical floating-point results.
      *
      * @param list<array{label: string, request: GeomagneticRequest, evaluation: GeomagneticEvaluation}> $successful Successful evaluations.
      * @return list<string> Failure messages.
@@ -318,7 +326,8 @@ final class ConformanceHarness
                     $leftRequest->coordinates->latitude !== $rightRequest->coordinates->latitude
                     || $leftRequest->coordinates->longitude !== $rightRequest->coordinates->longitude
                     || $leftRequest->epoch->decimalYear() !== $rightRequest->epoch->decimalYear()
-                    || $leftRequest->height->kilometres() === $rightRequest->height->kilometres()
+                    || abs($leftRequest->height->kilometres() - $rightRequest->height->kilometres())
+                        < self::MIN_HEIGHT_SEPARATION_KM
                 ) {
                     continue;
                 }
@@ -373,18 +382,9 @@ final class ConformanceHarness
             }
         }
 
-        if ($vector->northNt > 0.0 && $vector->eastNt > 0.0 && $evaluation->declinationDegreesEast() <= 0.0) {
-            $failures[] = sprintf(
-                '%s: NED sign convention violation: positive north and east require positive east declination.',
-                $label,
-            );
-        }
-        if ($vector->northNt > 0.0 && $vector->eastNt < 0.0 && $evaluation->declinationDegreesEast() >= 0.0) {
-            $failures[] = sprintf(
-                '%s: NED sign convention violation: positive north and negative east require negative east declination.',
-                $label,
-            );
-        }
+        // Sign conventions are checked against the provider's actual NED
+        // components in inspectEvaluation(); applying a separate expected-sign
+        // check here would ignore $vector->toleranceNt near zero.
 
         return $failures;
     }

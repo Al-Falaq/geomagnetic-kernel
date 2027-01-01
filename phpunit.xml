@@ -12,6 +12,10 @@
     <source>
         <include>
             <directory suffix=".php">./src</directory>
+            <directory suffix=".php">./tools</directory>
         </include>
+        <exclude>
+            <file>./tools/conformance.php</file>
+        </exclude>
     </source>
 </phpunit>

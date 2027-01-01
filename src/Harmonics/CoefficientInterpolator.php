@@ -124,6 +124,16 @@ final class CoefficientInterpolator
             }
         }
 
+        // Return endpoint tables verbatim so the supplied coefficients survive
+        // exactly even when a subtract-then-add interpolation would lose
+        // precision at large magnitudes.
+        if ($validatedEpoch === $validatedStart) {
+            return $start;
+        }
+        if ($validatedEpoch === $validatedEnd) {
+            return $end;
+        }
+
         $fraction = ($validatedEpoch - $validatedStart) / $span;
         if (! is_finite($fraction)) {
             throw new InvalidArgumentException(

@@ -24,7 +24,7 @@ final readonly class ConformanceSubject
      * Bind one conformance subject.
      *
      * @param GeomagneticModel $model Provider under test.
-     * @param list<GeomagneticRequest> $requests Non-empty representative request battery.
+     * @param list<GeomagneticRequest> $requests Representative request battery; may be empty when vectors are supplied.
      * @param list<ConformanceVector> $vectors Optional expected NED vectors.
      * @param ConformanceIdentity|null $expectedIdentity Optional exact expected identity.
      */

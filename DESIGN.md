@@ -51,6 +51,9 @@ no kernel runtime dependency.
 - Height is kilometres above the WGS84 ellipsoid (HAE). There is no terrain,
   mean-sea-level or geoid model assumption. Negative heights are accepted as
   numeric primitives; model packages enforce their own supported interval.
+  `Wgs84::toGeocentric()` rejects heights at or past the ellipsoid's rotation
+  axis (`primeVerticalKm + heightKm <= 0`), because the caller's longitude and
+  the geocentric-to-geodetic frame rotation are undefined across the axis.
 - Geocentric radius is kilometres from the WGS84 Earth centre and is strictly
   positive.
 - WGS84 constants are the semi-major axis `6378137.0 m`, flattening
@@ -105,8 +108,10 @@ finite decimal-year number; it does not compute dates or read a clock.
   terms absent from the base table are rejected; variation terms may cover a
   subset of base terms and contribute zero otherwise.
   `CoefficientInterpolator::betweenEpochs()` linearly interpolates two tables
-  that must contain exactly the same `(degree, order)` term set. Neither helper
-  checks or clamps to a validity interval.
+  that must contain exactly the same `(degree, order)` term set and returns the
+  supplied endpoint table verbatim when the query equals an endpoint epoch, so
+  endpoint coefficients survive without subtract-then-add rounding. Neither
+  helper checks or clamps to a validity interval.
 
 ## Error contract
 
@@ -118,7 +123,8 @@ kernel-specific exception class.
 
 Rejected inputs include non-finite values (`NaN`, `INF`, `-INF`), booleans or
 other non-numeric scalar types where a finite number is required, out-of-range
-latitudes/longitudes, non-positive radii/reference radii, invalid degree/order
+latitudes/longitudes, heights crossing the ellipsoid rotation axis,
+non-positive radii/reference radii, invalid degree/order
 shapes, degrees above `SchmidtLegendre::MAX_DEGREE`, unconverged geodetic-inverse
 iterations, duplicate or foreign coefficient terms, mismatched interpolation term
 sets, equal interpolation epochs, and non-finite epoch differences. Iterative
@@ -175,7 +181,14 @@ the provider is internally consistent with the requests, expected vectors
 and identity it declared for itself; the suite imposes no minimum request
 count or tolerance ceiling on custom subjects. Admission decisions must
 therefore pin the expected identity and vectors externally rather than
-treating a CLI exit code of 0 as certification. The CLI also redirects any
-loader/provider output to stderr so stdout carries only the JSON report,
-and substitutes invalid UTF-8 in provider messages instead of failing the
-report encoding.
+treating a CLI exit code of 0 as certification.
+
+The CLI evaluates the provider in an isolated worker process
+(`tools/Conformance/ConformanceCli.php`) and writes the JSON report through a
+temporary file. Any loader/provider output — including direct `fwrite(STDOUT, ...)`,
+nested output buffers or an early `exit()` — is either forwarded to stderr or
+prevents a valid report, so stdout carries only the JSON report. The CLI
+resolves `vendor/autoload.php` from an explicit `--autoload` option, Composer's
+`_composer_autoload_path` hook, or package-relative locations; it never walks
+up from the working directory. `phpunit.xml` includes `src/` and `tools/Conformance/`
+in coverage scope (excluding the thin CLI entry script).

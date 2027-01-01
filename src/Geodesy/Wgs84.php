@@ -64,6 +64,16 @@ final class Wgs84
             1.0 - self::ECCENTRICITY_SQUARED * $sinLatitude * $sinLatitude,
         );
 
+        // A height at or beyond -primeVerticalKm places the point on or across
+        // the ellipsoid's rotation axis, where the geodetic meridian longitude
+        // and the geocentric-to-geodetic frame rotation are no longer defined
+        // by the caller's longitude. Reject rather than silently flip sides.
+        if ($primeVerticalKm + $heightKm <= 0.0) {
+            throw new InvalidArgumentException(
+                'Invalid geodetic point: height crosses the ellipsoid rotation axis.',
+            );
+        }
+
         $horizontalKm = ($primeVerticalKm + $heightKm) * $cosLatitude;
         $xKm = $horizontalKm * cos($longitude);
         $yKm = $horizontalKm * sin($longitude);

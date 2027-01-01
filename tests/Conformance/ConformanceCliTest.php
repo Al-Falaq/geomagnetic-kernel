@@ -245,6 +245,77 @@ PHP);
         self::assertTrue($report['passed']);
     }
 
+    public function testCliRedirectsDirectStdoutWritesAndNestedProviderBuffersToStderr(): void
+    {
+        $loader = $this->loaderFile(<<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use AlFalaq\AlFalaq\Geomagnetism\ValueObjects\GeomagneticEvaluation;
+use AlFalaq\AlFalaq\Geomagnetism\ValueObjects\GeomagneticRequest;
+use AlFalaq\GeomagneticKernel\Tests\Conformance\Support\SyntheticProvider;
+
+fwrite(STDOUT, "DIRECT-NOISE\n");
+echo "LOADER-NOISE\n";
+ob_start();
+echo "NESTED-NOISE\n";
+
+return new class implements \AlFalaq\AlFalaq\Geomagnetism\Contracts\GeomagneticModel {
+    public function evaluate(GeomagneticRequest $request): GeomagneticEvaluation
+    {
+        fwrite(STDOUT, "EVAL-DIRECT-NOISE\n");
+
+        return (new SyntheticProvider())->evaluate($request);
+    }
+};
+PHP);
+
+        $result = $this->runCli(['--provider=' . $loader]);
+
+        self::assertSame(0, $result['exit']);
+        self::assertStringContainsString('DIRECT-NOISE', $result['stderr']);
+        self::assertStringContainsString('LOADER-NOISE', $result['stderr']);
+        self::assertStringContainsString('NESTED-NOISE', $result['stderr']);
+        self::assertStringContainsString('EVAL-DIRECT-NOISE', $result['stderr']);
+        $report = $this->decodeReport($result['stdout']);
+        self::assertTrue($report['passed']);
+    }
+
+    public function testCliReturnsExitTwoWhenProviderLoaderExitsEarly(): void
+    {
+        $loader = $this->loaderFile(<<<'PHP'
+<?php
+
+exit(0);
+PHP);
+
+        $result = $this->runCli(['--provider=' . $loader]);
+
+        self::assertSame(2, $result['exit']);
+        self::assertSame('', $result['stdout']);
+        self::assertStringContainsString('terminated before a valid report', $result['stderr']);
+    }
+
+    public function testCliAcceptsExplicitAutoloadOption(): void
+    {
+        $loader = $this->loaderFile(<<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+return new \AlFalaq\GeomagneticKernel\Tests\Conformance\Support\SyntheticProvider();
+PHP);
+
+        $result = $this->runCli([
+            '--provider=' . $loader,
+            '--autoload=' . dirname(__DIR__, 2) . '/vendor/autoload.php',
+        ]);
+
+        self::assertSame(0, $result['exit']);
+        self::assertTrue($this->decodeReport($result['stdout'])['passed']);
+    }
+
     /**
      * Run the conformance CLI without a shell.
      *
@@ -289,6 +360,8 @@ PHP);
     {
         $decoded = json_decode($stdout, true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
+        self::assertSame(['evaluations', 'failures', 'passed'], $this->sortedKeys($decoded));
+        self::assertSame([], $this->findForbiddenKeys($decoded));
         $passed = $decoded['passed'] ?? null;
         self::assertIsBool($passed);
         $evaluations = $decoded['evaluations'] ?? null;
@@ -308,8 +381,16 @@ PHP);
         ];
     }
 
+    public function testReportKeyAssertionsDetectForbiddenExtraKeys(): void
+    {
+        $payload = ['passed' => true, 'evaluations' => 1, 'failures' => [], 'status' => 'unexpected'];
+
+        self::assertNotSame(['evaluations', 'failures', 'passed'], $this->sortedKeys($payload));
+        self::assertSame(['status'], $this->findForbiddenKeys($payload));
+    }
+
     /**
-     * @param array<string, mixed> $payload
+     * @param array<array-key, mixed> $payload
      * @return list<string>
      */
     private function sortedKeys(array $payload): array

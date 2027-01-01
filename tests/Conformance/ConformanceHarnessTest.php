@@ -155,6 +155,32 @@ final class ConformanceHarnessTest extends TestCase
         self::assertStringContainsString('NED sign', $message);
     }
 
+    public function testHarnessAppliesExpectedVectorToleranceToSignNearZero(): void
+    {
+        $provider = new SyntheticProvider(north: 100.0, east: -0.01, down: -50.0);
+        $request = SyntheticProvider::request();
+        $vector = new ConformanceVector($request, 100.0, 0.01, -50.0, 0.1);
+
+        $report = ConformanceHarness::run(new ConformanceSubject($provider, [], [$vector]));
+
+        self::assertTrue($report->passed, implode("\n", $report->failures));
+        self::assertSame([], $report->failures);
+    }
+
+    public function testHarnessSkipsHeightSensitivityForSubMillimetreHeightPair(): void
+    {
+        $provider = new SyntheticProvider(ignoreHeight: true);
+        $requests = [
+            SyntheticProvider::request(0.0),
+            SyntheticProvider::request(1.0e-14),
+        ];
+
+        $report = ConformanceHarness::run(new ConformanceSubject($provider, $requests));
+
+        self::assertTrue($report->passed, implode("\n", $report->failures));
+        self::assertSame([], $report->failures);
+    }
+
     public function testHarnessFailsWhenProviderThrowsOnDegenerateField(): void
     {
         $provider = new SyntheticProvider(north: 0.0, east: 0.0, down: 10.0);

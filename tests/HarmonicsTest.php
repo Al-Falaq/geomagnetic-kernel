@@ -24,7 +24,7 @@ final class HarmonicsTest extends TestCase
     public function testSchmidtBasisMatchesIndependentSymbolicFixture(): void
     {
         $rows = Fixtures::schmidtLegendreRows();
-        self::assertGreaterThanOrEqual(500, count($rows));
+        self::assertCount(630, $rows);
 
         $seenZonal = false;
         $seenDiagonal = false;
@@ -276,6 +276,15 @@ final class HarmonicsTest extends TestCase
         self::assertSame(10.0, $midpoint->g(2, 0));
     }
 
+    public function testBetweenEpochsPreservesEndpointCoefficientsExactly(): void
+    {
+        $start = new GaussCoefficients([new GaussTerm(1, 0, 1.0e16, -1.0e16)]);
+        $end = new GaussCoefficients([new GaussTerm(1, 0, 1.0, -1.0)]);
+
+        self::assertSame($start, CoefficientInterpolator::betweenEpochs($start, 2020.0, $end, 2025.0, 2020.0));
+        self::assertSame($end, CoefficientInterpolator::betweenEpochs($start, 2020.0, $end, 2025.0, 2025.0));
+    }
+
     public function testZeroCoefficientSetProducesFiniteZeroField(): void
     {
         $coefficients = new GaussCoefficients([new GaussTerm(1, 0, 0.0, 0.0)]);
@@ -351,7 +360,6 @@ final class HarmonicsTest extends TestCase
 
         self::assertSame([$zonal, $tesseral, $zeroTerm], $coefficients->terms());
         self::assertSame(2, $coefficients->maxDegree());
-        self::assertSame(2, $coefficients->maxOrder());
         self::assertTrue($coefficients->hasTerm(1, 0));
         self::assertTrue($coefficients->hasTerm(2, 2));
         self::assertFalse($coefficients->hasTerm(2, 0));

@@ -14,6 +14,8 @@ use InvalidArgumentException;
  * Height is kilometres above the WGS84 ellipsoid (HAE), with no terrain or
  * mean-sea-level assumption; finite negative heights are accepted by this
  * numeric primitive and model packages enforce their own supported range.
+ * Heights at or beyond the ellipsoid's rotation axis are rejected by
+ * {@see Wgs84::toGeocentric()}.
  */
 final readonly class GeodeticPoint
 {

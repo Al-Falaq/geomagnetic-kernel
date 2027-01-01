@@ -38,6 +38,11 @@ final class BoundaryTest extends TestCase
         ['name' => 'socket_create(', 'pattern' => '/\bsocket_create\s*\(/i'],
         ['name' => 'date(', 'pattern' => '/\bdate\s*\(/i'],
         ['name' => 'gmdate(', 'pattern' => '/\bgmdate\s*\(/i'],
+        ['name' => 'date_create(', 'pattern' => '/\bdate_create\s*\(/i'],
+        ['name' => 'date_create_immutable(', 'pattern' => '/\bdate_create_immutable\s*\(/i'],
+        ['name' => 'getdate(', 'pattern' => '/\bgetdate\s*\(/i'],
+        ['name' => 'gettimeofday(', 'pattern' => '/\bgettimeofday\s*\(/i'],
+        ['name' => 'localtime(', 'pattern' => '/\blocaltime\s*\(/i'],
         ['name' => 'time(', 'pattern' => '/\btime\s*\(/i'],
         ['name' => 'microtime(', 'pattern' => '/\bmicrotime\s*\(/i'],
         ['name' => 'hrtime(', 'pattern' => '/\bhrtime\s*\(/i'],
@@ -110,6 +115,11 @@ final class BoundaryTest extends TestCase
         yield 'socket_create' => ['socket_create(AF_INET, SOCK_STREAM, SOL_TCP);', 'socket_create('];
         yield 'date(' => ['date("Y");', 'date('];
         yield 'gmdate(' => ['gmdate("Y");', 'gmdate('];
+        yield 'date_create(' => ['date_create();', 'date_create('];
+        yield 'date_create_immutable(' => ['date_create_immutable();', 'date_create_immutable('];
+        yield 'getdate(' => ['getdate();', 'getdate('];
+        yield 'gettimeofday(' => ['gettimeofday();', 'gettimeofday('];
+        yield 'localtime(' => ['localtime();', 'localtime('];
         yield 'time(' => ['time();', 'time('];
         yield 'microtime(' => ['microtime(true);', 'microtime('];
         yield 'hrtime(' => ['hrtime(true);', 'hrtime('];
@@ -208,22 +218,30 @@ PHP;
 
     public function testEntryPointScanIsNonVacuousWhenAViolationIsSeededThenRemoved(): void
     {
-        $probe = __DIR__ . '/../src/__BoundaryProbe' . bin2hex(random_bytes(4)) . '.php';
+        // Seed outside src/ so a read-only source tree or an interrupted test
+        // cannot leave a stray runtime probe that breaks later test runs.
+        $directory = sys_get_temp_dir() . '/kernel_boundary_probe_' . bin2hex(random_bytes(4));
+        self::assertTrue(mkdir($directory));
+        $probe = $directory . '/__BoundaryProbe.php';
 
         try {
             file_put_contents($probe, "<?php\n\ndeclare(strict_types=1);\n\n\$clock = time();\n");
             self::assertFileExists($probe);
 
-            $seededFailures = $this->scanRuntimeDirectoryForEntryPoints();
+            $seededFailures = $this->scanDirectoryForEntryPoints($directory);
             self::assertNotSame([], $seededFailures);
             self::assertStringContainsString('time(', implode("\n", $seededFailures));
+
+            unlink($probe);
+            self::assertSame([], $this->scanDirectoryForEntryPoints($directory));
         } finally {
-            if (file_exists($probe)) {
+            if (is_file($probe)) {
                 unlink($probe);
             }
+            if (is_dir($directory)) {
+                rmdir($directory);
+            }
         }
-
-        self::assertSame([], $this->scanRuntimeDirectoryForEntryPoints());
     }
 
     public function testCoefficientArrayScanCatchesSeededCoefficientTable(): void
@@ -236,17 +254,33 @@ private const COEFFICIENTS = [
 ];
 PHP;
 
+        $seededWithTrailingCommas = <<<'PHP'
+<?php
+private const COEFFICIENTS = [
+    [1, 0, -29351.8, 0.0,],
+    [1, 1, -1410.8, 4545.4,],
+];
+PHP;
+        $seededLongArrayWithTrailingComma = <<<'PHP'
+<?php
+private const COEFFICIENTS = array(
+    array(1, 0, -29351.8, 0.0,),
+);
+PHP;
+
         self::assertSame([], $this->scanCoefficientArrays("<?php\n\$values = [1.0, 2.0];\n"));
         self::assertNotSame([], $this->scanCoefficientArrays($seeded));
+        self::assertNotSame([], $this->scanCoefficientArrays($seededWithTrailingCommas));
+        self::assertNotSame([], $this->scanCoefficientArrays($seededLongArrayWithTrailingComma));
     }
 
     /**
      * @return list<string>
      */
-    private function scanRuntimeDirectoryForEntryPoints(): array
+    private function scanDirectoryForEntryPoints(string $root): array
     {
         $failures = [];
-        foreach ($this->sourceFiles() as $file) {
+        foreach ($this->sourceFiles($root) as $file) {
             $contents = file_get_contents($file);
             if (! is_string($contents)) {
                 continue;
@@ -281,8 +315,8 @@ PHP;
     private function scanCoefficientArrays(string $contents): array
     {
         $number = '[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?';
-        $shortArray = '/\[\s*' . $number . '\s*(?:,\s*' . $number . '\s*){2,}\]/';
-        $longArray = '/\barray\s*\(\s*' . $number . '\s*(?:,\s*' . $number . '\s*){2,}\)/i';
+        $shortArray = '/\[\s*' . $number . '\s*(?:,\s*' . $number . '\s*){2,},?\s*\]/';
+        $longArray = '/\barray\s*\(\s*' . $number . '\s*(?:,\s*' . $number . '\s*){2,},?\s*\)/i';
 
         $matches = [];
         if (preg_match($shortArray, $contents) === 1) {
@@ -298,9 +332,9 @@ PHP;
     /**
      * @return list<string>
      */
-    private function sourceFiles(): array
+    private function sourceFiles(?string $root = null): array
     {
-        $root = dirname(__DIR__) . '/src';
+        $root ??= dirname(__DIR__) . '/src';
         $files = [];
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root));
 
