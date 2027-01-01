@@ -12,6 +12,7 @@ use AlFalaq\GeomagneticKernel\Conformance\ConformanceHarness;
 use AlFalaq\GeomagneticKernel\Conformance\ConformanceIdentity;
 use AlFalaq\GeomagneticKernel\Conformance\ConformanceSubject;
 use AlFalaq\GeomagneticKernel\Conformance\ConformanceVector;
+use AlFalaq\GeomagneticKernel\Tests\Conformance\Support\ConformanceTestSupport;
 use AlFalaq\GeomagneticKernel\Tests\Conformance\Support\SyntheticProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -167,6 +168,24 @@ final class ConformanceHarnessTest extends TestCase
         self::assertSame([], $report->failures);
     }
 
+    public function testHarnessChecksDeclinationSignForNegativeNorthEastComponents(): void
+    {
+        $provider = new SyntheticProvider(north: -100.0, east: -10.0, down: 50.0);
+        $report = ConformanceHarness::run(new ConformanceSubject($provider, [SyntheticProvider::request()]));
+
+        self::assertTrue($report->passed, implode("\n", $report->failures));
+        self::assertSame([], $report->failures);
+    }
+
+    public function testHarnessAcceptsNegativeNorthWithZeroEast(): void
+    {
+        $provider = new SyntheticProvider(north: -100.0, east: 0.0, down: 50.0);
+        $report = ConformanceHarness::run(new ConformanceSubject($provider, [SyntheticProvider::request()]));
+
+        self::assertTrue($report->passed, implode("\n", $report->failures));
+        self::assertSame([], $report->failures);
+    }
+
     public function testHarnessSkipsHeightSensitivityForSubMillimetreHeightPair(): void
     {
         $provider = new SyntheticProvider(ignoreHeight: true);
@@ -196,8 +215,8 @@ final class ConformanceHarnessTest extends TestCase
         $report = ConformanceHarness::run($this->compliantSubject());
         $payload = $report->toArray();
 
-        self::assertSame(['evaluations', 'failures', 'passed'], $this->sortedKeys($payload));
-        self::assertSame([], $this->findForbiddenKeys($payload));
+        self::assertSame(['evaluations', 'failures', 'passed'], ConformanceTestSupport::sortedKeys($payload));
+        self::assertSame([], ConformanceTestSupport::findForbiddenKeys($payload));
 
         $encoded = json_encode($payload, JSON_THROW_ON_ERROR);
         foreach (['"status"', '"applicability_status"', '"unavailable"'] as $forbidden) {
@@ -225,36 +244,4 @@ final class ConformanceHarnessTest extends TestCase
         );
     }
 
-    /**
-     * @param array<string, mixed> $payload
-     * @return list<string>
-     */
-    private function sortedKeys(array $payload): array
-    {
-        $keys = array_map(static fn(int|string $key): string => (string) $key, array_keys($payload));
-        sort($keys);
-
-        return $keys;
-    }
-
-    /**
-     * @param array<array-key, mixed> $payload
-     * @return list<string>
-     */
-    private function findForbiddenKeys(array $payload): array
-    {
-        $forbidden = ['status', 'applicability_status', 'unavailable'];
-        $found = [];
-
-        foreach ($payload as $key => $value) {
-            if (is_string($key) && in_array($key, $forbidden, true)) {
-                $found[] = $key;
-            }
-            if (is_array($value)) {
-                $found = array_merge($found, $this->findForbiddenKeys($value));
-            }
-        }
-
-        return $found;
-    }
 }

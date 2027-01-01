@@ -50,6 +50,8 @@ Illustrative, non-model coefficients:
 
 declare(strict_types=1);
 
+require __DIR__ . '/vendor/autoload.php';
+
 use AlFalaq\GeomagneticKernel\Geodesy\GeodeticPoint;
 use AlFalaq\GeomagneticKernel\Harmonics\FieldSynthesizer;
 use AlFalaq\GeomagneticKernel\Harmonics\GaussCoefficients;

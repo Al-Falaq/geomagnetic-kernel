@@ -262,8 +262,10 @@ final class ConformanceHarness
             $failures[] = sprintf('%s: total intensity is inconsistent with hypot(H, D).', $label);
         }
 
-        if ($north > 0.0) {
-            $expectedDeclinationSign = $east > 0.0 ? 1 : ($east < 0.0 ? -1 : 0);
+        // atan2(E, N) has the sign of E whenever E is nonzero; at E = 0 the
+        // declination is 0 or +/-180 degrees depending on the sign of N.
+        if ($east !== 0.0) {
+            $expectedDeclinationSign = $east > 0.0 ? 1 : -1;
             $actualDeclinationSign = $declination > 0.0 ? 1 : ($declination < 0.0 ? -1 : 0);
             if ($expectedDeclinationSign !== $actualDeclinationSign) {
                 $failures[] = sprintf(
@@ -382,9 +384,7 @@ final class ConformanceHarness
             }
         }
 
-        // Sign conventions are checked against the provider's actual NED
-        // components in inspectEvaluation(); applying a separate expected-sign
-        // check here would ignore $vector->toleranceNt near zero.
+        // NED sign conventions are enforced in inspectEvaluation().
 
         return $failures;
     }

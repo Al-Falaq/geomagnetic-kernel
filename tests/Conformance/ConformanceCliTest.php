@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AlFalaq\GeomagneticKernel\Tests\Conformance;
 
+use AlFalaq\GeomagneticKernel\Tests\Conformance\Support\ConformanceTestSupport;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,11 +30,11 @@ PHP);
         self::assertSame(0, $result['exit']);
         self::assertSame('', $result['stderr']);
         $report = $this->decodeReport($result['stdout']);
-        self::assertSame(['evaluations', 'failures', 'passed'], $this->sortedKeys($report));
+        self::assertSame(['evaluations', 'failures', 'passed'], ConformanceTestSupport::sortedKeys($report));
         self::assertTrue($report['passed']);
         self::assertSame([], $report['failures']);
         self::assertGreaterThanOrEqual(2, $report['evaluations']);
-        self::assertSame([], $this->findForbiddenKeys($report));
+        self::assertSame([], ConformanceTestSupport::findForbiddenKeys($report));
     }
 
     public function testCliFailsBrokenProviderWithExitOneAndVectorEvidence(): void
@@ -74,7 +75,7 @@ PHP);
         $evidence = strtolower(implode("\n", $report['failures']));
         self::assertStringContainsString('east', $evidence);
         self::assertStringContainsString('ned sign', $evidence);
-        self::assertSame([], $this->findForbiddenKeys($report));
+        self::assertSame([], ConformanceTestSupport::findForbiddenKeys($report));
     }
 
     public function testCliReturnsExitTwoForMissingLoaderAndLoaderFailure(): void
@@ -354,37 +355,7 @@ PHP);
         self::assertIsResource($process);
 
         fclose($pipes[0]);
-        $stdout = '';
-        $stderr = '';
-        $open = [1 => $pipes[1], 2 => $pipes[2]];
-        while ($open !== []) {
-            $read = $open;
-            $write = null;
-            $except = null;
-            if (stream_select($read, $write, $except, 1) === false) {
-                break;
-            }
-            foreach ($read as $stream) {
-                $chunk = fread($stream, 8192);
-                $key = array_search($stream, $open, true);
-                if ($key === false) {
-                    continue;
-                }
-                if ($chunk === false || $chunk === '') {
-                    fclose($stream);
-                    unset($open[$key]);
-                    continue;
-                }
-                if ($key === 1) {
-                    $stdout .= $chunk;
-                } else {
-                    $stderr .= $chunk;
-                }
-            }
-        }
-        foreach ($open as $stream) {
-            fclose($stream);
-        }
+        ['stdout' => $stdout, 'stderr' => $stderr] = ConformanceTestSupport::drainStreams($pipes[1], $pipes[2]);
         $exit = proc_close($process);
 
         return [
@@ -404,8 +375,8 @@ PHP);
     {
         $decoded = json_decode($stdout, true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
-        self::assertSame(['evaluations', 'failures', 'passed'], $this->sortedKeys($decoded));
-        self::assertSame([], $this->findForbiddenKeys($decoded));
+        self::assertSame(['evaluations', 'failures', 'passed'], ConformanceTestSupport::sortedKeys($decoded));
+        self::assertSame([], ConformanceTestSupport::findForbiddenKeys($decoded));
         $passed = $decoded['passed'] ?? null;
         self::assertIsBool($passed);
         $evaluations = $decoded['evaluations'] ?? null;
@@ -425,44 +396,4 @@ PHP);
         ];
     }
 
-    public function testReportKeyAssertionsDetectForbiddenExtraKeys(): void
-    {
-        $payload = ['passed' => true, 'evaluations' => 1, 'failures' => [], 'status' => 'unexpected'];
-
-        self::assertNotSame(['evaluations', 'failures', 'passed'], $this->sortedKeys($payload));
-        self::assertSame(['status'], $this->findForbiddenKeys($payload));
-    }
-
-    /**
-     * @param array<array-key, mixed> $payload
-     * @return list<string>
-     */
-    private function sortedKeys(array $payload): array
-    {
-        $keys = array_map(static fn(int|string $key): string => (string) $key, array_keys($payload));
-        sort($keys);
-
-        return $keys;
-    }
-
-    /**
-     * @param array<array-key, mixed> $payload
-     * @return list<string>
-     */
-    private function findForbiddenKeys(array $payload): array
-    {
-        $forbidden = ['status', 'applicability_status', 'unavailable'];
-        $found = [];
-
-        foreach ($payload as $key => $value) {
-            if (is_string($key) && in_array($key, $forbidden, true)) {
-                $found[] = $key;
-            }
-            if (is_array($value)) {
-                $found = array_merge($found, $this->findForbiddenKeys($value));
-            }
-        }
-
-        return $found;
-    }
 }

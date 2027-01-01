@@ -1,7 +1,7 @@
 # Numerical fixtures
 
-These files are **test-only evidence** for `tests/GeodesyTest.php` and
-`tests/HarmonicsTest.php`. Nothing under `src/` reads them, bundles them or
+These files are **test-only evidence** for `tests/HarmonicsTest.php`. Nothing
+under `src/` reads them, bundles them or
 contains their coefficient values; the kernel runtime accepts caller-supplied
 coefficients only.
 
