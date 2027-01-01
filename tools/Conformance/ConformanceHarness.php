@@ -283,14 +283,33 @@ final class ConformanceHarness
             }
         }
 
-        if (($down > 0.0 && $inclination <= 0.0)
-            || ($down < 0.0 && $inclination >= 0.0)
-            || ($down === 0.0 && abs($inclination) > 1.0e-12)
-        ) {
-            $failures[] = sprintf(
-                '%s: NED sign convention violation: down-positive inclination disagrees with D sign.',
-                $label,
-            );
+        // Check the provider's reported inclination property and payload rather
+        // than the locally recomputed $inclination, so a sign divergence is caught.
+        if ($down !== 0.0) {
+            $expectedInclinationSign = $down > 0.0 ? 1 : -1;
+            foreach ([
+                'evaluation' => $evaluation->inclinationDegrees(),
+                'payload' => $payload['inclination_degrees'],
+            ] as $source => $reportedInclination) {
+                $actualInclinationSign = $reportedInclination > 0.0 ? 1 : ($reportedInclination < 0.0 ? -1 : 0);
+                if ($expectedInclinationSign !== $actualInclinationSign) {
+                    $failures[] = sprintf(
+                        '%s: NED sign convention violation: down-positive %s inclination disagrees with D sign.',
+                        $label,
+                        $source,
+                    );
+                }
+            }
+        } else {
+            foreach ([$evaluation->inclinationDegrees(), $payload['inclination_degrees']] as $reportedInclination) {
+                if (abs($reportedInclination) > 1.0e-12) {
+                    $failures[] = sprintf(
+                        '%s: NED sign convention violation: zero down requires zero inclination.',
+                        $label,
+                    );
+                    break;
+                }
+            }
         }
 
         $accuracyPayload = $payload['declination_accuracy'];
