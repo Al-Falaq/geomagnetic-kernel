@@ -210,11 +210,11 @@ the conventions and report mistakes.
 | `[H&M 1967 eq. 1-60]` | Definition of the ordinary (unnormalized) associated Legendre function `P_{n,m}` without the Condon–Shortley phase, cited by `[WMM2025-TR §1.2]` for the base function | **[H&M 1967]**, eq. 1–60 |
 | `[Langel 1987 eq. 8]` | Same ordinary associated Legendre definition, cited by `[WMM2025-TR §1.2]` | **[Langel 1987]**, eq. 8 |
 | `[A&S 1972]` / `[G&R 1994]` | Ordinary associated Legendre definitions with Condon–Shortley phase; relation `P_{n,m} = (-1)^m P_n^m` given in `[WMM2025-TR §1.2]` | **[A&S 1972]** Ch. 8; **[G&R 1994]** §8.7 |
+| `[IGRF14]` | Independent standard reference for the Schmidt semi-normalized spherical-harmonic main-field formulation and Gauss coefficient conventions | **[Beggan et al. 2026]** |
 
 The Schmidt semi-normalization factor itself (`sqrt(2 * (n - m)! / (n + m)!)`
 for `m > 0`, `1` for `m = 0`) is `[WMM2025-TR §1.2]` eq. 5, applied to the
 ordinary `P_{n,m}` of `[H&M 1967 eq. 1-60]` / `[Langel 1987 eq. 8]`.
-| `[IGRF14]` | Independent standard reference for the Schmidt semi-normalized spherical-harmonic main-field formulation and Gauss coefficient conventions | **[Beggan et al. 2026]** |
 
 Core's `Geomagnetism` context derives `H`, `F`, `I` and `D` from the NED
 components using the final step of `[WMM2025-TR §1.2]`; those derived quantities
