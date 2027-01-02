@@ -16,6 +16,9 @@ use InvalidArgumentException;
  * numeric primitive and model packages enforce their own supported range.
  * Heights at or beyond the ellipsoid's rotation axis are rejected by
  * {@see Wgs84::toGeocentric()}.
+ *
+ * Coordinates follow the WGS84 geodetic convention of [WMM2025-TR §1.2]
+ * (full bibliography in DESIGN.md §"References and attribution").
  */
 final readonly class GeodeticPoint
 {

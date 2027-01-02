@@ -17,6 +17,18 @@ use InvalidArgumentException;
  * returns P_n^m/sin(theta) for m >= 1 using a recurrence that stays finite at
  * the geographic poles; order 0 is rejected because the east-component ratio
  * is only defined for m >= 1.
+ *
+ * Formula provenance (full bibliography in DESIGN.md §"References and
+ * attribution"): the Schmidt semi-normalized P_n^m definition without the
+ * Condon–Shortley phase follows [WMM2025-TR §1.2], [H&M 1967 eq. 1-60] and
+ * [Langel 1987 eq. 8], with the relation to ordinary associated Legendre
+ * functions in [A&S 1972] Ch. 8 / [G&R 1994] §8.7 and the main-field convention
+ * in [IGRF14]. The recurrences (including the pole-safe P_n^m/sin(theta)
+ * arrangement and MAX_DEGREE bound) are kernel-specific numerical forms of
+ * those standard recurrences.
+ *
+ * @see https://doi.org/10.25923/prbc-s316
+ * @see https://doi.org/10.1186/s40623-026-02382-2
  */
 final readonly class SchmidtLegendre
 {

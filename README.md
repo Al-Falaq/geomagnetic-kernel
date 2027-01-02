@@ -235,6 +235,33 @@ without depending on the kernel. The CLI bootstrap requires the conformance
 classes directly from the installed kernel package, so no kernel runtime
 autoload is required.
 
+## References and attribution
+
+The arithmetic in `src/` independently implements standard published geodesy
+and geomagnetism equations — it is not an original formula or copied source
+code. Each runtime class docblock carries short citation tags mapping its
+formulas to the primary references in
+[`DESIGN.md` §"References and attribution"](DESIGN.md):
+
+- `[WMM2025-TR §1.2]` — Chulliat et al. (2025), *The US/UK World Magnetic Model
+  for 2025–2030: Technical Report*, NOAA NCEI,
+  <https://doi.org/10.25923/prbc-s316> (WGS84 constants, geodetic↔geocentric
+  conversion, Schmidt semi-normalization, spherical-harmonic synthesis,
+  secular variation, ellipsoidal frame rotation).
+- `[Bowring 1976]` — Bowring (1976), *Transformation from spatial to
+  geographical coordinates*, Survey Review 23(181), 323–327,
+  <https://doi.org/10.1179/sre.1976.23.181.323> (iterative inverse).
+- `[H&M 1967 eq. 1-60]`, `[Langel 1987 eq. 8]` — canonical Schmidt
+  semi-normalized associated Legendre definitions; `[IGRF14]` — Beggan et al.
+  (2026), *Earth, Planets and Space* 78:126,
+  <https://doi.org/10.1186/s40623-026-02382-2>.
+- `[A&S 1972]`, `[G&R 1994]`, `[Vermeille 2002]` — supporting Legendre and
+  geodesy references listed in full in `DESIGN.md`.
+
+Test-only datasets, independent cross-check tools and measured precision are
+attributed in
+[`tests/Vectors/README.md`](https://github.com/Al-Falaq/geomagnetic-kernel/blob/main/tests/Vectors/README.md).
+
 ## License
 
 MIT. Numerical fixtures retain the attribution recorded in

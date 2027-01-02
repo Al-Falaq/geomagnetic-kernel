@@ -14,6 +14,10 @@ use InvalidArgumentException;
  * lets a degree-limited secular-variation table share one helper with a full
  * main-field table. The table carries no model identity, epoch or validity
  * policy.
+ *
+ * The (degree, order) g/h Gauss coefficient convention follows [WMM2025-TR
+ * §1.2] and [IGRF14]; full bibliography in DESIGN.md §"References and
+ * attribution".
  */
 final readonly class GaussCoefficients
 {

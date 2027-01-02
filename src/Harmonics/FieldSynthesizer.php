@@ -19,6 +19,16 @@ use InvalidArgumentException;
  * radius is an explicit parameter because it is a model convention, not a
  * kernel or WGS84 constant. No coefficient table, epoch or validity decision
  * lives here.
+ *
+ * Formula provenance (full bibliography in DESIGN.md §"References and
+ * attribution"): the spherical-harmonic potential, radial factor
+ * (referenceRadius/radius)^(n+2), geocentric north/east/down synthesis and the
+ * rotation into the ellipsoidal NED frame by psi = geodetic - geocentric
+ * latitude follow [WMM2025-TR §1.2], with the standard main-field convention
+ * cross-checked against [IGRF14]. Finite-result guards are kernel-specific.
+ *
+ * @see https://doi.org/10.25923/prbc-s316
+ * @see https://doi.org/10.1186/s40623-026-02382-2
  */
 final class FieldSynthesizer
 {

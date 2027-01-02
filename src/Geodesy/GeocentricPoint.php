@@ -14,6 +14,9 @@ use InvalidArgumentException;
  * positive. Latitude and longitude are degrees within [-90, 90] and
  * [-180, 180]. Longitude is preserved through polar conversions where the
  * meridian is otherwise geometrically degenerate.
+ *
+ * Coordinates follow the geocentric spherical convention of [WMM2025-TR §1.2]
+ * (full bibliography in DESIGN.md §"References and attribution").
  */
 final readonly class GeocentricPoint
 {

@@ -12,6 +12,16 @@ use InvalidArgumentException;
  * Geodetic latitude/longitude are degrees and height is kilometres above the
  * WGS84 ellipsoid (HAE). The conversion is pure arithmetic with no terrain,
  * mean-sea-level or geoid model assumptions.
+ *
+ * Formula provenance (full bibliography in DESIGN.md §"References and
+ * attribution"): WGS84 ellipsoid constants and the geodetic→geocentric
+ * conversion follow [WMM2025-TR §1.2]; the iterative geocentric→geodetic
+ * inverse follows [Bowring 1976] (see also [Vermeille 2002] for a direct
+ * alternative). The iteration bound, convergence threshold and axis-crossing
+ * rejection are kernel-specific numerical guards.
+ *
+ * @see https://doi.org/10.25923/prbc-s316
+ * @see https://doi.org/10.1179/sre.1976.23.181.323
  */
 final class Wgs84
 {

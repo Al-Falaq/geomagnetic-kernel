@@ -14,6 +14,14 @@ use InvalidArgumentException;
  * package. These helpers only apply the supplied finite epochs mathematically
  * and reject non-finite or structurally mismatched inputs with
  * InvalidArgumentException.
+ *
+ * Formula provenance (full bibliography in DESIGN.md §"References and
+ * attribution"): linear secular variation g(t) = g_base + (t - baseEpoch) * g_sv
+ * follows [WMM2025-TR §1.2]; betweenEpochs() is ordinary linear interpolation
+ * between two caller-supplied tables with exact endpoint preservation, not a
+ * model-specific epoch policy.
+ *
+ * @see https://doi.org/10.25923/prbc-s316
  */
 final class CoefficientInterpolator
 {

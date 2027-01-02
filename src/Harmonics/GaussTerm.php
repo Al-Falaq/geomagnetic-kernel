@@ -14,6 +14,9 @@ use InvalidArgumentException;
  * and order must satisfy 0 <= m <= n. Both coefficients must be finite. The
  * kernel never supplies coefficient values, model epochs or validity bounds;
  * callers own their coefficient tables.
+ *
+ * The g_n^m / h_n^m Gauss coefficient convention follows [WMM2025-TR §1.2]
+ * and [IGRF14]; full bibliography in DESIGN.md §"References and attribution".
  */
 final readonly class GaussTerm
 {
