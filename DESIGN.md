@@ -207,9 +207,13 @@ the conventions and report mistakes.
 | `[WMM2025-TR §1.2]` | WGS84 constants and geodetic→geocentric conversion (`Wgs84`, `GeodeticPoint`, `GeocentricPoint`); Schmidt semi-normalized Legendre definition (`SchmidtLegendre`); spherical-harmonic potential, linear secular variation, geocentric NED synthesis, geocentric→ellipsoidal rotation (`FieldSynthesizer`, `CoefficientInterpolator`, `GaussCoefficients`, `GaussTerm`, `NedField`) | **[WMM2025-TR]** §1.2 "Relevant model equations", pp. 12–15 |
 | `[Bowring 1976]` | Iterative geocentric→geodetic latitude/height inverse (`Wgs84::toGeodetic()`); the kernel's fixed iteration bound and `1e-15` rad convergence check are implementation guards | **[Bowring 1976]** |
 | `[Vermeille 2002]` | Related direct geocentric→geodetic inverse (reference for alternative formulations; not the algorithm implemented here) | **[Vermeille 2002]** |
-| `[H&M 1967 eq. 1-60]` | Canonical Schmidt semi-normalized associated Legendre function definition (also cited by `[WMM2025-TR]` §1.2) | **[H&M 1967]**, eq. 1–60 |
-| `[Langel 1987 eq. 8]` | Schmidt semi-normalized associated Legendre definition and main-field harmonic convention | **[Langel 1987]**, eq. 8 |
-| `[A&S 1972]` / `[G&R 1994]` | Relation between Schmidt semi-normalized and ordinary associated Legendre functions (cited by `[WMM2025-TR]` §1.2) | **[A&S 1972]** Ch. 8; **[G&R 1994]** §8.7 |
+| `[H&M 1967 eq. 1-60]` | Definition of the ordinary (unnormalized) associated Legendre function `P_{n,m}` without the Condon–Shortley phase, cited by `[WMM2025-TR §1.2]` for the base function | **[H&M 1967]**, eq. 1–60 |
+| `[Langel 1987 eq. 8]` | Same ordinary associated Legendre definition, cited by `[WMM2025-TR §1.2]` | **[Langel 1987]**, eq. 8 |
+| `[A&S 1972]` / `[G&R 1994]` | Ordinary associated Legendre definitions with Condon–Shortley phase; relation `P_{n,m} = (-1)^m P_n^m` given in `[WMM2025-TR §1.2]` | **[A&S 1972]** Ch. 8; **[G&R 1994]** §8.7 |
+
+The Schmidt semi-normalization factor itself (`sqrt(2 * (n - m)! / (n + m)!)`
+for `m > 0`, `1` for `m = 0`) is `[WMM2025-TR §1.2]` eq. 5, applied to the
+ordinary `P_{n,m}` of `[H&M 1967 eq. 1-60]` / `[Langel 1987 eq. 8]`.
 | `[IGRF14]` | Independent standard reference for the Schmidt semi-normalized spherical-harmonic main-field formulation and Gauss coefficient conventions | **[Beggan et al. 2026]** |
 
 Core's `Geomagnetism` context derives `H`, `F`, `I` and `D` from the NED

@@ -246,14 +246,16 @@ validation-only and implements no cited formula):
 
 - `[WMM2025-TR §1.2]` — Chulliat et al. (2025), *The US/UK World Magnetic Model
   for 2025–2030: Technical Report*, NOAA NCEI,
-  <https://doi.org/10.25923/prbc-s316> (WGS84 constants, geodetic→geocentric
-  conversion, Schmidt semi-normalization, spherical-harmonic synthesis,
-  secular variation, ellipsoidal frame rotation).
+  <https://doi.org/10.25923/prbc-s316> (eq. 5 Schmidt semi-normalization;
+  eqs. 7–8 WGS84 constants and geodetic→geocentric conversion; eq. 9 linear
+  secular variation; spherical-harmonic synthesis and ellipsoidal frame
+  rotation).
 - `[Bowring 1976]` — Bowring (1976), *Transformation from spatial to
   geographical coordinates*, Survey Review 23(181), 323–327,
   <https://doi.org/10.1179/sre.1976.23.181.323> (iterative inverse).
-- `[H&M 1967 eq. 1-60]`, `[Langel 1987 eq. 8]` — canonical Schmidt
-  semi-normalized associated Legendre definitions; `[IGRF14]` — Beggan et al.
+- `[H&M 1967 eq. 1-60]`, `[Langel 1987 eq. 8]` — ordinary (unnormalized)
+  associated Legendre definitions used as the base `P_{n,m}` for eq. 5;
+  `[IGRF14]` — Beggan et al.
   (2026), *Earth, Planets and Space* 78:126,
   <https://doi.org/10.1186/s40623-026-02382-2>.
 - `[A&S 1972]`, `[G&R 1994]`, `[Vermeille 2002]` — supporting Legendre and
