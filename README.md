@@ -239,13 +239,14 @@ autoload is required.
 
 The arithmetic in `src/` independently implements standard published geodesy
 and geomagnetism equations — it is not an original formula or copied source
-code. Each runtime class docblock carries short citation tags mapping its
-formulas to the primary references in
-[`DESIGN.md` §"References and attribution"](DESIGN.md):
+code. Each formula-bearing runtime class docblock carries short citation tags
+mapping its formulas to the primary references in
+[`DESIGN.md` §"References and attribution"](DESIGN.md) (`Support\Finite` is
+validation-only and implements no cited formula):
 
 - `[WMM2025-TR §1.2]` — Chulliat et al. (2025), *The US/UK World Magnetic Model
   for 2025–2030: Technical Report*, NOAA NCEI,
-  <https://doi.org/10.25923/prbc-s316> (WGS84 constants, geodetic↔geocentric
+  <https://doi.org/10.25923/prbc-s316> (WGS84 constants, geodetic→geocentric
   conversion, Schmidt semi-normalization, spherical-harmonic synthesis,
   secular variation, ellipsoidal frame rotation).
 - `[Bowring 1976]` — Bowring (1976), *Transformation from spatial to
