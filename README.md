@@ -81,23 +81,13 @@ east-positive/down-positive in the coefficient unit (nanoteslas by convention).
 ## Development
 
 The kernel declares `al-falaq/al-falaq: ^1.0.0` in `require-dev` for the
-conformance suite, but that package is not tagged yet. Bootstrap a local
-checkout against the pinned PR 2 core commit through a temporary, gitignored
-manifest; never commit a path repository or `composer.local.lock`:
+conformance suite. Core `v1.0.0` is tagged, so a normal install resolves it
+from Packagist; the committed `composer.json` contains no path repository and
+the runtime `require` stays `php`-only:
 
 ```bash
-git clone git@github.com:Al-Falaq/al-falaq.git ../al-falaq
-git -C ../al-falaq checkout 979c4b24b78bbda9bbd7c8265ceae01dd5386fdb
-
-cp composer.json composer.local.json
-COMPOSER=composer.local.json composer config --json repositories.core \
-  '{"type":"path","url":"../al-falaq","options":{"versions":{"al-falaq/al-falaq":"1.0.0"}}}'
-COMPOSER=composer.local.json composer install --no-interaction --no-progress
+composer install --no-interaction --no-progress
 ```
-
-`composer.local.json`, `composer.local.lock` and `vendor/` are gitignored. The
-committed `composer.json` keeps the normal `^1.0.0` constraint and no
-repositories entry. Delete the local override before tagging a release.
 
 Run the local gate:
 
@@ -118,11 +108,9 @@ conformance harness/CLI tests. `phpunit.xml` scopes coverage to `src/` and
 logic lives in `ConformanceCli`).
 `composer ci` runs all of the above.
 
-CI runs on Ubuntu across PHP 8.2, 8.3 and 8.4. It checks out
-`Al-Falaq/al-falaq` at the pinned commit above, exposes it as the sibling
-`../al-falaq`, and creates the same CI-only `composer.local.json` path
-repository before installing. The committed `composer.json` is never modified
-and contains no path repository.
+CI runs on Ubuntu across PHP 8.2, 8.3 and 8.4 with a normal
+`composer install` against the tagged core `1.0.0` (dev-only conformance
+dependency); the committed `composer.json` contains no path repository.
 
 ## Numerical verification fixtures
 
