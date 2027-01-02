@@ -192,3 +192,75 @@ resolves `vendor/autoload.php` from an explicit `--autoload` option, Composer's
 `_composer_autoload_path` hook, or package-relative locations; it never walks
 up from the working directory. `phpunit.xml` includes `src/` and `tools/Conformance/`
 in coverage scope (excluding the thin CLI entry script).
+
+## References and attribution
+
+The formulas implemented in `src/` are **not original to Al-Falaq**. They are
+independently written PHP implementations of standard published geodesy and
+geomagnetism equations; no source code was copied from WMM, IGRF, pygeomag or
+SymPy. The short citation tags below are used in the `src/` class docblocks so
+a reader can trace each formula directly to its authoritative derivation, check
+the conventions and report mistakes.
+
+| Citation tag | Formula / component | Source |
+|---|---|---|
+| `[WMM2025-TR §1.2]` | WGS84 constants and geodetic→geocentric conversion (`Wgs84`, `GeodeticPoint`, `GeocentricPoint`); Schmidt semi-normalized Legendre definition (`SchmidtLegendre`); spherical-harmonic potential, linear secular variation, geocentric NED synthesis, geocentric→ellipsoidal rotation (`FieldSynthesizer`, `CoefficientInterpolator`, `GaussCoefficients`, `GaussTerm`, `NedField`) | **[WMM2025-TR]** §1.2 "Relevant model equations", pp. 12–15 |
+| `[Bowring 1976]` | Iterative geocentric→geodetic latitude/height inverse (`Wgs84::toGeodetic()`); the kernel's fixed iteration bound and `1e-15` rad convergence check are implementation guards | **[Bowring 1976]** |
+| `[Vermeille 2002]` | Related direct geocentric→geodetic inverse (reference for alternative formulations; not the algorithm implemented here) | **[Vermeille 2002]** |
+| `[H&M 1967 eq. 1-60]` | Definition of the ordinary (unnormalized) associated Legendre function `P_{n,m}` without the Condon–Shortley phase, cited by `[WMM2025-TR §1.2]` for the base function | **[H&M 1967]**, eq. 1–60 |
+| `[Langel 1987 eq. 8]` | Same ordinary associated Legendre definition, cited by `[WMM2025-TR §1.2]` | **[Langel 1987]**, eq. 8 |
+| `[A&S 1972]` / `[G&R 1994]` | Ordinary associated Legendre definitions with Condon–Shortley phase; relation `P_{n,m} = (-1)^m P_n^m` given in `[WMM2025-TR §1.2]` | **[A&S 1972]** Ch. 8; **[G&R 1994]** §8.7 |
+| `[IGRF14]` | Independent standard reference for the Schmidt semi-normalized spherical-harmonic main-field formulation and Gauss coefficient conventions | **[Beggan et al. 2026]** |
+
+The Schmidt semi-normalization factor itself (`sqrt(2 * (n - m)! / (n + m)!)`
+for `m > 0`, `1` for `m = 0`) is `[WMM2025-TR §1.2]` eq. 5, applied to the
+ordinary `P_{n,m}` of `[H&M 1967 eq. 1-60]` / `[Langel 1987 eq. 8]`.
+
+Core's `Geomagnetism` context derives `H`, `F`, `I` and `D` from the NED
+components using the final step of `[WMM2025-TR §1.2]`; those derived quantities
+live in `al-falaq/al-falaq`, not in this package's `src/`.
+
+The citation tags in `src/` docblocks are documentation pointers only — no
+model coefficients, epochs, validity rules or model identifiers appear in
+runtime code, and `tests/BoundaryTest.php` continues to forbid bare
+`WMM`/`WMMHR`/`IGRF` tokens under `src/`.
+
+Kernel-specific additions beyond the published equations are limited to
+validation guards (finite/range checks, `SchmidtLegendre::MAX_DEGREE`, inverse
+convergence bound, axis-crossing rejection in `Wgs84::toGeocentric()`, pole-safe
+`P_n^m / sin(theta)` recurrence) and the choice to accept caller-supplied
+coefficients, epochs and spherical reference radius instead of model constants.
+
+### Bibliographic entries
+
+- **[WMM2025-TR]** Chulliat, A., Brown, W., Nair, M., Gomez Perez, N., Young,
+  L.-Y., Watson, C., Boneh, N., Beggan, C., Meyer, B. & Paniccia, M. (2025).
+  *The US/UK World Magnetic Model for 2025–2030: Technical Report*. NOAA
+  National Centers for Environmental Information.
+  <https://doi.org/10.25923/prbc-s316> — §1.2, pp. 12–15; bibliography p. 107.
+- **[Bowring 1976]** Bowring, B. R. (1976). Transformation from spatial to
+  geographical coordinates. *Survey Review*, 23(181), 323–327.
+  <https://doi.org/10.1179/sre.1976.23.181.323>.
+- **[Vermeille 2002]** Vermeille, H. (2002). Direct transformation from
+  geocentric coordinates to geodetic coordinates. *Journal of Geodesy*, 76,
+  451–454. <https://doi.org/10.1007/s00190-002-0273-6>.
+- **[H&M 1967]** Heiskanen, W. & Moritz, H. (1967). *Physical Geodesy*.
+  San Francisco: W. H. Freeman and Company.
+- **[Langel 1987]** Langel, R. A. (1987). The main field. In J. A. Jacobs
+  (ed.), *Geomagnetism*, Academic Press, 249–512.
+- **[A&S 1972]** Abramowitz, M. & Stegun, I. A. (1972). *Handbook of
+  Mathematical Functions with Formulas, Graphs, and Mathematical Tables*.
+  Washington, D.C.: U.S. Dept. of Commerce, National Bureau of Standards.
+- **[G&R 1994]** Gradshteyn, I. S. & Ryzhik, I. M. (1994). *Table of Integrals,
+  Series and Products* (5th ed.). San Diego: Academic Press.
+- **[Beggan et al. 2026]** Beggan, C. D., Kloss, C., Grayver, A., Alken, P.,
+  Balasis, G., Brown, W. et al. (2026). Evaluation of candidate models for the
+  14th generation International Geomagnetic Reference Field.
+  *Earth, Planets and Space*, 78, 126.
+  <https://doi.org/10.1186/s40623-026-02382-2>.
+
+Dataset, independent implementation and symbolic cross-check provenance
+(NOAA NCEI WMM2025, IAGA IGRF-14, pygeomag 1.1.0 MIT, SymPy 1.14.0
+BSD-3-Clause, SHA-256 digests, access dates and measured precision) is recorded
+in [`tests/Vectors/README.md`](https://github.com/Al-Falaq/geomagnetic-kernel/blob/main/tests/Vectors/README.md)
+and summarised in `README.md`.

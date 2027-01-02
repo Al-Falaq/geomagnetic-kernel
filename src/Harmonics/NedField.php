@@ -13,6 +13,9 @@ use AlFalaq\GeomagneticKernel\Support\Finite;
  * toward the ellipsoid interior. Values carry the same unit as the supplied
  * Gauss coefficients (nanoteslas for standard geomagnetic models); the kernel
  * applies no unit conversion.
+ *
+ * The north/east/down component convention (X/Y/Z in [WMM2025-TR §1.2] and
+ * [IGRF14]) is documented in DESIGN.md §"References and attribution".
  */
 final readonly class NedField
 {
